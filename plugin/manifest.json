@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "PubKit - 多平台内容发布",
+  "version": "0.5.0",
+  "description": "把 AI 排好的稿件一键送入微信公众号、小红书、X 发布页：native messaging 直连、规则性自动填充、图片零 Base64，发布由你确认",
+  "permissions": ["activeTab", "scripting", "storage", "tabs", "nativeMessaging", "alarms"],
+  "host_permissions": [
+    "https://mp.weixin.qq.com/*",
+    "https://creator.xiaohongshu.com/*",
+    "https://x.com/*",
+    "https://*/*",
+    "http://*/*",
+    "file:///*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "externally_connectable": {
+    "matches": ["*://*/*", "http://localhost/*", "https://localhost/*"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://mp.weixin.qq.com/*"],
+      "js": ["content/content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://creator.xiaohongshu.com/*"],
+      "js": [
+        "content/platform-shell.js",
+        "background/fill-rules.js",
+        "background/platform-adapters.js",
+        "content/content-xhs.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://x.com/*"],
+      "js": [
+        "content/platform-shell.js",
+        "background/fill-rules.js",
+        "background/platform-adapters.js",
+        "content/content-x.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*/*", "http://*/*", "file:///*"],
+      "js": ["page/bridge.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  }
+}

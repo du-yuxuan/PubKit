@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>真机判定页 · 图片写法与容器写法对照</title>
+</head>
+<body>
+
+<section style="margin:0 0 16px;">
+  <p style="margin:0;font-size:14px;line-height:1.8;color:#555;"><span leaf="">把本页导入公众号后台，然后点「预览」在微信里看。逐条对照「预期」判断：绿勾 = 这条写法可用，红叉 = 这条不可用。这几组结论一次性定位「图片为什么不出、框架为什么塌」。</span></p>
+</section>
+
+<section style="margin:0 0 10px;">
+  <p style="margin:0;font-size:16px;font-weight:700;color:#111;"><span leaf="">第一组：图片写法（4 种，各用一张不同的图）</span></p>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">A1 · HTML img（无任何包裹）</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：图能显示。但若它是容器里唯一的行内容，可能被踢出容器竖排。</span></p>
+  <img src="https://picsum.photos/seed/diagA1/750/300" style="display:block;width:750px;height:300px;background-color:#f0f0f0"/>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">A2 · span leaf 包住 img</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：图能显示，且稳定留在容器里。本项目当前采用这一种。</span></p>
+  <span leaf=""><img src="https://picsum.photos/seed/diagA2/750/300" style="display:block;width:750px;height:300px;background-color:#f0f0f0"/></span>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">A3 · foreignObject 里放 img（不包 leaf）</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：图能显示，但可能脱离 SVG 定位。</span></p>
+  <svg viewBox="0 0 750 300" width="750" height="300">
+    <foreignObject x="0" y="0" width="750" height="300">
+      <section style="width:750px;height:300px;overflow:hidden">
+        <img src="https://picsum.photos/seed/diagA3/750/300" style="display:block;width:750px;height:300px;background-color:#f0f0f0"/>
+      </section>
+    </foreignObject>
+  </svg>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">A4 · foreignObject 里放 span leaf 包住 img</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：图能显示且位置正确。SVG 轮播组件当前采用这一种。</span></p>
+  <svg viewBox="0 0 750 300" width="750" height="300">
+    <foreignObject x="0" y="0" width="750" height="300">
+      <section style="width:750px;height:300px;overflow:hidden">
+        <span leaf=""><img src="https://picsum.photos/seed/diagA4/750/300" style="display:block;width:750px;height:300px;background-color:#f0f0f0"/></span>
+      </section>
+    </foreignObject>
+  </svg>
+</section>
+
+<section style="margin:0 0 10px;">
+  <p style="margin:0;font-size:16px;font-weight:700;color:#111;"><span leaf="">第二组：文字样式（2 种）</span></p>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">B1 · 裸 p 文字（无 leaf 包裹）</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：字号、行距、颜色丢失，看起来像普通正文段落。</span></p>
+  <p style="margin:0;font-size:30px;line-height:51px;color:#12212b">这一行应该是 30px 深蓝色。</p>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">B2 · p 里用 span leaf 包住文字</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：30px 深蓝色正常保留。本项目当前采用这一种。</span></p>
+  <p style="margin:0;font-size:30px;line-height:51px;color:#12212b"><span leaf="">这一行应该是 30px 深蓝色。</span></p>
+</section>
+
+<section style="margin:0 0 10px;">
+  <p style="margin:0;font-size:16px;font-weight:700;color:#111;"><span leaf="">第三组：横向滚动容器（2 种）</span></p>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">C1 · 帧直接是滚动容器的子元素（官方写法）</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：能左右滑动，帧并排成一行。本项目当前采用这一种。</span></p>
+  <section style="display:block;overflow-x:scroll;overflow-y:hidden;-webkit-overflow-scrolling:touch;white-space:nowrap;scroll-snap-type:x mandatory;scrollbar-width:none;line-height:0;width:677px;max-width:none !important">
+    <section style="display:inline-block;vertical-align:top;white-space:normal;width:677px;height:200px;scroll-snap-align:center;line-height:0">
+      <span leaf=""><img src="https://picsum.photos/seed/diagC1a/750/200" style="display:block;width:677px;height:200px;background-color:#e8eef2"/></span>
+    </section>
+    <section style="display:inline-block;vertical-align:top;white-space:normal;width:677px;height:200px;scroll-snap-align:center;line-height:0">
+      <span leaf=""><img src="https://picsum.photos/seed/diagC1b/750/200" style="display:block;width:677px;height:200px;background-color:#efe9e4"/></span>
+    </section>
+    <section style="display:inline-block;vertical-align:top;white-space:normal;width:677px;height:200px;scroll-snap-align:center;line-height:0">
+      <span leaf=""><img src="https://picsum.photos/seed/diagC1c/750/200" style="display:block;width:677px;height:200px;background-color:#eae6f0"/></span>
+    </section>
+  </section>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">C2 · 帧不包 leaf（对照组）</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：帧竖排、不能滑动。这正是此前五轮改动在真机上的失败形态。</span></p>
+  <section style="display:block;overflow-x:scroll;overflow-y:hidden;-webkit-overflow-scrolling:touch;white-space:nowrap;scroll-snap-type:x mandatory;scrollbar-width:none;line-height:0;width:677px;max-width:none !important">
+    <section style="display:inline-block;vertical-align:top;white-space:normal;width:677px;height:200px;scroll-snap-align:center;line-height:0">
+      <img src="https://picsum.photos/seed/diagC2a/750/200" style="display:block;width:677px;height:200px;background-color:#e8eef2"/>
+    </section>
+    <section style="display:inline-block;vertical-align:top;white-space:normal;width:677px;height:200px;scroll-snap-align:center;line-height:0">
+      <img src="https://picsum.photos/seed/diagC2b/750/200" style="display:block;width:677px;height:200px;background-color:#efe9e4"/>
+    </section>
+    <section style="display:inline-block;vertical-align:top;white-space:normal;width:677px;height:200px;scroll-snap-align:center;line-height:0">
+      <img src="https://picsum.photos/seed/diagC2c/750/200" style="display:block;width:677px;height:200px;background-color:#eae6f0"/>
+    </section>
+  </section>
+</section>
+
+<section style="margin:0 0 10px;">
+  <p style="margin:0;font-size:16px;font-weight:700;color:#111;"><span leaf="">第四组：SVG 图形上的背景图（对照组）</span></p>
+</section>
+
+<section style="margin:0 0 16px;padding:10px;background:#fff;border:1px solid #e3e3e3;border-radius:8px;">
+  <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#111;"><span leaf="">D1 · rect 加 CSS background-image</span></p>
+  <p style="margin:0 0 8px;font-size:12px;line-height:1.7;color:#666;"><span leaf="">预期：不显示。实测连 Chrome 都不渲染，中心像素是黑。</span></p>
+  <svg viewBox="0 0 750 300" width="750" height="300">
+    <rect x="0" y="0" width="750" height="300" style="fill:#f0f0f0;background-image:url(https://picsum.photos/seed/diagD1/750/300);background-size:cover;background-position:center"></rect>
+  </svg>
+</section>
+
+</body>
+</html>

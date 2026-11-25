@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 商业授权咨询
+    url: https://pubkit.dyxuuu.com/
+    about: 商业使用需要单独授权；具体的 issue 标题与所需信息见 COMMERCIAL.md。
+  - name: 安全漏洞（私密报告）
+    url: https://github.com/du-yuxuan/pubkit/security/advisories/new
+    about: 请先阅读 SECURITY.md，并使用本仓库 GitHub 的 Security Advisories 私密提交，不要开公开 issue。

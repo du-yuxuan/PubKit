@@ -1,0 +1,33 @@
+# 依赖与构建产物
+node_modules/
+release/
+public/
+dist/
+.build/
+downloads/
+
+# 本机生成的 native messaging 宿主注册产物
+agent/hosts/
+
+# 证书、密钥与环境变量
+certs/
+tests/e2e/certs/*.pem
+.env
+.env.*
+*.pem
+*.key
+
+# 压缩包与临时文件
+*.zip
+*.log
+*.tmp
+*.swp
+
+# E2E / 真机验证产物
+verify-out/
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.vscode/
+.idea/

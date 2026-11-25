@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>PubKit - 设置</title>
+  <style>
+    /* ── weui 设计令牌（weui@2.6.26 子集）────────────────────────────
+       字值来源 = weui@2.6.26（MIT，https://github.com/weui/weui）那份
+       设计令牌表的**最小子集**——只取配色 / 分隔线 / 圆角 / 字号。
+       **不含** weui 的完整 CSS 包，也**没有**任何运行时 CDN 依赖：
+       下面 vendor 的是「令牌字值」，不是「样式包」。
+
+         --weui-BRAND       #07c160        → --mpi-accent
+         --weui-BRAND-120   #38cd7f        → --mpi-accent-soft
+         --weui-RED         #fa5151        → --mpi-danger
+         --weui-ORANGE      #fa9d3b        → --mpi-warn
+         --weui-LINK        #576b95        → --mpi-link
+         --weui-WHITE       #fff           → --mpi-bg（卡片底）
+         --weui-FG-0        rgba(0,0,0,.9) → --mpi-ink
+         --weui-FG-1        rgba(0,0,0,.55)→ --mpi-ink-2
+         --weui-FG-2        rgba(0,0,0,.3) → --mpi-ink-3
+         --weui-SEPARATOR-0 rgba(0,0,0,.1) → --mpi-line
+         --weui-SEPARATOR-1 rgba(0,0,0,.15)→ --mpi-line-strong
+
+       页面底 #EDEDED、输入底 #F7F7F7、圆角 8/4px、字号 14/16/17px 是微信
+       后台与 weui 的通用规格（weui CSS 里直接写死，不走变量）。
+
+       **唯一事实源 = tests/t_weui_tokens.js**：那张表同时断言
+       ① 本文件与 plugin/content/content.js 两处字值**逐条相同**（parity）
+       ② 每一档字值 = weui 2.6.26 的官方值。
+       为什么不是「两处共用一个文件」：content script 的样式必须在**挂载
+       之前同步注入**（docs/DOM_ANALYSIS.md §「样式注入必须在挂载之前」），
+       外部 CSS 要等 fetch 回来，那一刻面板会退化成 static 参与正常布局。
+       所以两处各自内联，一致性由单测守住。 */
+    :root {
+      --mpi-bg: #FFFFFF;
+      --mpi-page: #EDEDED;
+      --mpi-surface: #F7F7F7;
+      --mpi-surface-2: #F7F7F7;
+      --mpi-line: rgba(0, 0, 0, 0.1);
+      --mpi-line-strong: rgba(0, 0, 0, 0.15);
+      --mpi-ink: rgba(0, 0, 0, 0.9);
+      --mpi-ink-2: rgba(0, 0, 0, 0.55);
+      --mpi-ink-3: rgba(0, 0, 0, 0.3);
+      --mpi-accent: #07C160;
+      --mpi-accent-soft: #38CD7F;
+      --mpi-accent-dim: rgba(7, 193, 96, 0.1);
+      --mpi-on-accent: #FFFFFF;
+      --mpi-link: #576B95;
+      --mpi-radius-sm: 4px;
+      --mpi-radius: 8px;
+      --mpi-radius-lg: 8px;
+      --mpi-ease: cubic-bezier(.22, 1, .36, 1);
+      --mpi-font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Segoe UI, Arial, Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mpi-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --mpi-danger: #FA5151;
+      --mpi-danger-dim: rgba(250, 81, 81, 0.1);
+      --mpi-warn: #FA9D3B;
+      --mpi-warn-dim: rgba(250, 157, 59, 0.1);
+      /* 工具条入口按钮那一组（微信官方规格，面板里不直接用）——两处
+         保持同一份字值，parity 单测会盯住。 */
+      --mpi-wx-accent: #07C160;
+      --mpi-accent-weak: #e8f8ef;
+      --mpi-wx-ring: 0 0 0 2px rgba(7, 193, 96, 0.2);
+      --mpi-ring: 0 0 0 2px rgba(7, 193, 96, 0.2);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html {
+      /* 弹窗窗口宽 = 内容宽 360px，而 Windows 上**纵向滚动条还要再占掉
+         ~15px**（真实截图里就是「右边一条纵滚 + 底下多出一条横滚」）。
+         两件事一起做：
+           ① html 横向不滚动——兜底，任何情况下都不出现横向滚动条；
+           ② body 用 max-width: 100% 跟着**可用**宽度收敛（见下），
+              内容随窗口宽度回流，而不是被裁掉。
+         注意：**不用**固定高度硬裁内容——内容该多高就多高。 */
+      overflow-x: hidden;
+    }
+    body {
+      width: 360px;
+      /* 360 是**期望**宽度；窗口再窄（含滚动条占位）时按可用宽度收缩，
+         于是 documentElement.scrollWidth 永远 <= clientWidth。 */
+      max-width: 100%;
+      min-height: 400px;
+      font-family: var(--mpi-font);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--mpi-ink);
+      /* weui 页面底：灰底 + 白色 cell 组。 */
+      background: var(--mpi-page);
+    }
+    .header {
+      padding: 13px 16px;
+      background: var(--mpi-bg);
+      color: var(--mpi-ink);
+      border-bottom: 1px solid var(--mpi-line);
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-mark {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--mpi-accent-dim);
+      color: var(--mpi-accent);
+    }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .header-copy { min-width: 0; }
+    .header h1 {
+      font-family: var(--mpi-font);
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.3;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .version-pill {
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.6;
+      letter-spacing: .01em;
+      color: var(--mpi-accent);
+      background: var(--mpi-accent-dim);
+      border-radius: 999px;
+      padding: 0 7px;
+    }
+    .header-sub {
+      margin-top: 1px;
+      font-size: 12px;
+      color: var(--mpi-ink-3);
+      line-height: 1.5;
+    }
+    /* 灰底上的白卡片 = weui 的分组语言。12px 外边距让卡片从窗口边缘
+       缩进来，8px 圆角 + 极轻投影只负责「浮起」，不抢分隔线。 */
+    .content { padding: 12px 12px 0; }
+    .section {
+      padding: 14px;
+      /* 白卡片浮在灰页面底上——weui 的分组语言。 */
+      background: var(--mpi-bg);
+      border-radius: var(--mpi-radius);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 8px rgba(0, 0, 0, 0.03);
+      margin-bottom: 10px;
+    }
+    /* 每个分组标题左边一条 3px 品牌绿竖条：灰底白卡之上仍能一眼分组。 */
+    .section h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--mpi-ink);
+      margin-bottom: 10px;
+      padding-left: 8px;
+      border-left: 3px solid var(--mpi-accent);
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .section-tag {
+      margin-left: auto;
+      padding: 0 7px;
+      border: 1px solid var(--mpi-line);
+      border-radius: 999px;
+      background: var(--mpi-surface);
+      color: var(--mpi-ink-3);
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 18px;
+      white-space: nowrap;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--mpi-line);
+    }
+    .row:last-child { border-bottom: none; }
+    /* `.row { display: flex }` 会覆盖浏览器默认的 `[hidden] { display: none }`，
+       所以失败台账行收起时必须显式关掉；只针对这一行，避免误伤其它 .row。 */
+    #mpi-failed-row[hidden] { display: none; }
+    /* 已知瑕疵（B5 记录，未修）：失败台账行（#mpi-failed-row）空着时是 hidden，
+       而 :last-child 是**结构**判定、看不见 hidden，所以命中的是它，「宿主
+       连接状态」那一行底下就留着一条往下空的发丝线——ledger 空/非空都在，
+       截图里能看见。
+       修法（一行，纯 CSS，就在本文件内）：
+         .row:not(:has(+ .row:not([hidden]))) { border-bottom: none; }
+       即「后面没有可见 .row 的那一行才不该有下边框」。引擎不支持 :has() 时
+       整条规则被丢掉，行为退回现在这样（Chrome 105+ 支持，MV3 环境都够）。
+       **为什么 B5 没落地**：这一行会让宿主状态行在 ledger 空着时
+       border-bottom 变成 none，而 tests/e2e/verify13.js 的断言 ⑭
+       「cell 行之间是 1px 分隔线」量的正是 document.querySelector(".row")
+       （= 宿主状态行，DOM 里第一个 .row）的 borderBottomColor，
+       期望 rgba(0,0,0,0.1)。修 CSS 必然改掉这个被测量的既有事实，
+       属于「任务书没授权、且要动 tests/」的一类，按边界停下记录。
+       接手时请连带把那个探针改成「量第一个**后面还跟着一个可见 .row** 的行」,
+       断言文案一个字不用改，且「分隔线整体消失」的回归它照样拦得住。 */
+    .row-label { font-size: 14px; color: var(--mpi-ink); }
+    .row-desc { font-size: 12px; color: var(--mpi-ink-3); margin-top: 2px; }
+    .btn {
+      padding: 7px 12px;
+      border: 1px solid var(--mpi-line);
+      background: var(--mpi-surface);
+      color: var(--mpi-ink);
+      border-radius: var(--mpi-radius);
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: background .15s var(--mpi-ease), color .15s var(--mpi-ease),
+                  border-color .15s var(--mpi-ease);
+    }
+    .btn:hover { background: var(--mpi-line); color: var(--mpi-ink); border-color: var(--mpi-line-strong); }
+    .btn:focus-visible {
+      /* 2px 实线 + 1px 外偏移，与面板内侧控件（plugin/content/content.js 的
+         .mpi-header-actions button / .mpi-retry-btn）同一套写法。
+         原来只有 box-shadow: var(--mpi-ring)——那一档是 2px **20% 透明**绿，
+         在 --mpi-surface（#F7F7F7）上几乎看不见。令牌字值不动（parity 钉死），
+         在它之外补一条实线；柔晕仍然留着。 */
+      outline: 2px solid var(--mpi-accent);
+      outline-offset: 1px;
+      box-shadow: var(--mpi-ring);
+    }
+    .btn-danger { color: var(--mpi-danger); border-color: rgba(250, 81, 81, .45); }
+    .btn-danger:hover { background: var(--mpi-danger-dim); color: var(--mpi-danger); }
+    .btn-icon { flex: 0 0 auto; display: inline-flex; line-height: 0; }
+    .btn-icon svg { width: 16px; height: 16px; }
+    .footer {
+      padding: 6px 16px 18px;
+      text-align: center;
+      color: var(--mpi-ink-3);
+      font-size: 12px;
+      background: transparent;
+      line-height: 1.7;
+    }
+    .footer-line { color: var(--mpi-ink-2); font-weight: 500; }
+    .footer-meta { color: var(--mpi-ink-3); }
+    .quick-inject {
+      padding: 14px;
+      background: var(--mpi-bg);
+      border-radius: var(--mpi-radius);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 8px rgba(0, 0, 0, 0.03);
+      margin-bottom: 10px;
+    }
+    .quick-inject h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--mpi-ink);
+      margin-bottom: 10px;
+      padding-left: 8px;
+      border-left: 3px solid var(--mpi-accent);
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .quick-inject input {
+      width: 100%;
+      height: 34px;
+      padding: 0 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--mpi-line);
+      border-radius: var(--mpi-radius);
+      background: var(--mpi-surface);
+      color: var(--mpi-ink);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s var(--mpi-ease), box-shadow .15s var(--mpi-ease);
+    }
+    .quick-inject input::placeholder { color: var(--mpi-ink-3); }
+    .quick-inject input:focus {
+      border-color: var(--mpi-accent);
+      box-shadow: var(--mpi-ring);
+    }
+    .quick-inject textarea {
+      width: 100%;
+      height: 116px;
+      padding: 8px 10px;
+      border: 1px solid var(--mpi-line);
+      border-radius: var(--mpi-radius);
+      background: var(--mpi-surface);
+      color: var(--mpi-ink);
+      /* 这是**代码**输入框（不是元信息），所以留等宽字体。 */
+      font-family: var(--mpi-font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+      transition: border-color .15s var(--mpi-ease), box-shadow .15s var(--mpi-ease);
+    }
+    .quick-inject textarea::placeholder { color: var(--mpi-ink-3); }
+    .quick-inject textarea:focus {
+      border-color: var(--mpi-accent);
+      box-shadow: var(--mpi-ring);
+    }
+    .quick-inject-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--mpi-ink-3);
+      line-height: 1.5;
+    }
+    .quick-inject .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .quick-inject .btn-primary {
+      flex: 1;
+      padding: 9px;
+      background: var(--mpi-accent);
+      color: var(--mpi-on-accent);
+      border: 1px solid var(--mpi-accent);
+      border-radius: var(--mpi-radius);
+      cursor: pointer;
+      font-size: 14px;
+      font-family: inherit;
+      /* 图标 + 文字同一行、同色（图标走 currentColor = 白字）。 */
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background .15s var(--mpi-ease), border-color .15s var(--mpi-ease);
+    }
+    /* 按钮图标：一律用**单色** SVG（stroke=currentColor），
+       不用彩色 emoji——emoji 是系统彩色字形，跟微信绿的按钮格格不入，
+       而且各平台长相不一。 */
+    .btn-primary .btn-icon {
+      flex: 0 0 auto;
+      display: inline-flex;
+      line-height: 0;
+    }
+    .quick-inject .btn-primary:hover:not(:disabled) {
+      background: var(--mpi-accent-soft);
+      border-color: var(--mpi-accent-soft);
+    }
+    .quick-inject .btn-primary:focus-visible {
+      /* 与 .btn:focus-visible 同一套写法（2px 实线 + 1px 外偏移）。
+         --mpi-ring 仍保留：它是令牌表里被钉住的那一档，实线之外再给一层柔边；
+         主按钮是绿底，圈画在绿底外面的页面灰上，不会和按钮本身糊在一起。 */
+      outline: 2px solid var(--mpi-accent);
+      outline-offset: 1px;
+      box-shadow: var(--mpi-ring);
+    }
+    .quick-inject .btn-primary:disabled {
+      background: var(--mpi-accent-dim);
+      border-color: transparent;
+      color: var(--mpi-ink-3);
+      cursor: not-allowed;
+    }
+    /* 拖放区是「这儿没东西 / 把东西放这儿」的空态，与面板里的空态
+       （plugin/content/content.js 的 .mpi-empty）同一类：虚线边 + 浅灰底 +
+       8px 圆角 + 居中。两处都用 flex 列 + gap 排主文案与次提示，
+       不靠各自的 margin-top 微调——gap 4px 与面板里其它纵向堆叠同档。 */
+    .mpi-drop-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 1px dashed var(--mpi-line-strong);
+      border-radius: var(--mpi-radius);
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--mpi-surface);
+      transition: border-color .15s var(--mpi-ease), background .15s var(--mpi-ease);
+    }
+    .mpi-drop-zone:hover { border-color: var(--mpi-accent); }
+    .mpi-drop-zone.is-dragover {
+      border-color: var(--mpi-accent);
+      background: var(--mpi-accent-dim);
+    }
+    .drop-icon {
+      width: 34px;
+      height: 34px;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--mpi-accent-dim);
+      color: var(--mpi-accent);
+    }
+    .drop-icon svg { width: 18px; height: 18px; }
+    .mpi-drop-zone-title { font-size: 14px; color: var(--mpi-ink); }
+    .mpi-drop-zone-hint { font-size: 12px; color: var(--mpi-ink-3); }
+    .mpi-status { font-size: 13px; margin-top: 8px; color: var(--mpi-ink-2); }
+    .mpi-status:empty { display: none; }
+    /* 宿主状态行：一个小圆点（绿色 = 已连接 / 灰色 = 未连接），颜色由
+       popup.js 同步写到 #mpi-host-status 的 data-state 上。 */
+    #mpi-host-status::before {
+      content: "";
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: var(--mpi-ink-3);
+      vertical-align: 1px;
+    }
+    #mpi-host-status[data-state="ok"]::before { background: var(--mpi-accent); }
+    #mpi-host-status[data-state="off"]::before { background: var(--mpi-ink-3); }
+    /* 平台选择器：三个等宽卡片，选中的填品牌绿（weui 的主色按钮语言）。
+       令牌全部复用 :root 里那一份，不新增自定义属性——tests/t_weui_tokens.js
+       断言令牌集合与事实源逐条相同。 */
+    .mpi-platforms { display: flex; gap: 8px; }
+    .mpi-platform {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 4px 8px;
+      border: 1px solid var(--mpi-line);
+      border-radius: var(--mpi-radius);
+      background: var(--mpi-surface);
+      color: var(--mpi-ink);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: background .15s var(--mpi-ease), color .15s var(--mpi-ease),
+                  border-color .15s var(--mpi-ease);
+    }
+    .mpi-platform svg { width: 20px; height: 20px; }
+    .mpi-platform:hover {
+      background: var(--mpi-accent-dim);
+      border-color: var(--mpi-accent);
+      color: var(--mpi-accent);
+    }
+    .mpi-platform:focus-visible {
+      outline: 2px solid var(--mpi-accent);
+      outline-offset: 1px;
+      box-shadow: var(--mpi-ring);
+    }
+    .mpi-platform[aria-pressed="true"] {
+      background: var(--mpi-accent);
+      border-color: var(--mpi-accent);
+      color: var(--mpi-on-accent);
+    }
+    .mpi-platform[aria-pressed="true"]:hover {
+      background: var(--mpi-accent-soft);
+      border-color: var(--mpi-accent-soft);
+      color: var(--mpi-on-accent);
+    }
+    .mpi-platforms-hint { font-size: 12px; color: var(--mpi-ink-3); margin-top: 9px; line-height: 1.55; }
+    /* 编辑器交互：把「注入方式 / 快捷键」压成一张说明卡，键帽用 <kbd>。 */
+    .info-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: var(--mpi-radius);
+      background: var(--mpi-surface);
+    }
+    .info-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--mpi-ink-2);
+      line-height: 1.6;
+    }
+    .info-key {
+      flex: 0 0 52px;
+      color: var(--mpi-ink);
+      font-weight: 500;
+    }
+    .info-line svg {
+      flex: 0 0 auto;
+      width: 15px;
+      height: 15px;
+      margin-top: 3px;
+      color: var(--mpi-ink-3);
+    }
+    .info-line > span:last-child { flex: 1; min-width: 0; }
+    kbd {
+      display: inline-block;
+      padding: 0 5px;
+      border: 1px solid var(--mpi-line);
+      border-bottom-color: var(--mpi-line-strong);
+      border-radius: var(--mpi-radius-sm);
+      background: var(--mpi-bg);
+      color: var(--mpi-ink-2);
+      font-family: var(--mpi-font-mono);
+      font-size: 11px;
+      line-height: 18px;
+    }
+    /* 外部网页调起白名单：一个小区块（输入行 + 条目行），不撑成大面板——
+       popup 的空间就那么点。令牌全部复用 :root 里那一份，不新增自定义属性
+       （tests/t_weui_tokens.js 断言令牌集合与事实源逐条相同）。 */
+    .mpi-ext-add { display: flex; gap: 8px; margin-top: 8px; }
+    .mpi-ext-add input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid var(--mpi-line);
+      border-radius: var(--mpi-radius);
+      background: var(--mpi-surface);
+      color: var(--mpi-ink);
+      font-family: var(--mpi-font-mono);
+      font-size: 13px;
+      outline: none;
+      transition: border-color .15s var(--mpi-ease), box-shadow .15s var(--mpi-ease);
+    }
+    .mpi-ext-add input::placeholder { color: var(--mpi-ink-3); }
+    .mpi-ext-add input:focus {
+      border-color: var(--mpi-accent);
+      box-shadow: var(--mpi-ring);
+    }
+    /* 条目行：左边是 origin（等宽，本来就是给开发者看的串），右边一个删除。
+       不用 .row —— 那个类被 verify13 量第一条的分隔线，别把 DOM 顺序搅乱。 */
+    .mpi-ext-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--mpi-line);
+    }
+    .mpi-ext-item:last-child { border-bottom: none; }
+    .mpi-ext-item-origin {
+      font-family: var(--mpi-font-mono);
+      font-size: 13px;
+      color: var(--mpi-ink);
+      word-break: break-all;
+    }
+    /* 空白名单的醒目提示：用警示色（weui 的 ORANGE 档），不用红色——
+       这是「默认拒绝」的正常状态说明，不是故障。 */
+    .mpi-ext-empty { font-size: 13px; color: var(--mpi-warn); font-weight: 500; }
+    /* 扩展 ID 发现区：明文 ID + 「复制接入代码」。类名刻意**不叫**
+       .mpi-ext-item-origin——那个类被 tests/e2e/verify25.js 当作白名单条目
+       计数（querySelectorAll('.mpi-ext-item-origin')），复用会让 E2E 多数
+       一条。令牌全部复用 :root 里那一份，不新增自定义属性。 */
+    .mpi-ext-id-block {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--mpi-line);
+    }
+    .mpi-ext-id-value {
+      font-family: var(--mpi-font-mono);
+      font-size: 13px;
+      color: var(--mpi-ink);
+      word-break: break-all;
+      background: var(--mpi-surface);
+      border: 1px solid var(--mpi-line);
+      border-radius: var(--mpi-radius-sm);
+      padding: 6px 8px;
+      margin: 6px 0 8px;
+    }
+    .mpi-ext-id-value:empty { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      * , *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6.5A2.5 2.5 0 0 1 4 18.5z"></path><path d="M8 7h8"></path><path d="M8 11h8"></path><path d="M8 15h5"></path></svg>
+      </span>
+      <div class="header-copy">
+        <h1>PubKit <span class="version-pill">v0.5.0</span></h1>
+        <div class="header-sub">公众号 / 小红书 / X · 只填不发</div>
+      </div>
+    </div>
+  </div>
+
+  <main class="content">
+    <section class="section">
+      <h2>目标平台</h2>
+      <div class="mpi-platforms" id="mpi-platforms" role="group" aria-label="目标平台">
+        <button type="button" class="mpi-platform" data-platform="wechat" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+          <span>微信</span>
+        </button>
+        <button type="button" class="mpi-platform" data-platform="xhs" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 3v18"></path><path d="M12 8h4"></path><path d="M12 12h4"></path><path d="M12 16h3"></path></svg>
+          <span>小红书</span>
+        </button>
+        <button type="button" class="mpi-platform" data-platform="x" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4l16 16"></path><path d="M20 4L4 20"></path></svg>
+          <span>X</span>
+        </button>
+      </div>
+      <p class="mpi-platforms-hint" id="mpi-platforms-hint">
+        插件只把内容填进编辑器，不自动存草稿；发布由你自己点。
+      </p>
+    </section>
+
+    <section class="quick-inject">
+      <h2>快速注入</h2>
+      <input id="quickTitle" type="text" placeholder="标题（可选，留空则不改动原标题）" />
+      <textarea id="quickHtml" placeholder="粘贴 HTML 代码，点击注入..." aria-describedby="quickHtmlHint"></textarea>
+      <p class="quick-inject-hint" id="quickHtmlHint">公众号保留排版，小红书 / X 转纯文本</p>
+      <div class="btn-row">
+        <!-- 图标是**单色** SVG（跟面板里 ICON.mail 同一套画法），不是彩色 emoji：
+             emoji 是系统彩色字形，在微信绿实心按钮上会跳色、且各平台长相不一。 -->
+        <button id="quickInjectBtn" class="btn-primary" disabled>
+          <svg class="btn-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          <span>注入到编辑器</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>稿件文件</h2>
+      <div id="mpi-drop-zone" class="mpi-drop-zone">
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>
+        </span>
+        <div class="mpi-drop-zone-title">把稿件文件拖到这里</div>
+        <div class="mpi-drop-zone-hint">支持 .json / .html，或点击选择文件</div>
+      </div>
+      <input id="mpi-file-input" type="file" accept=".json,.html" hidden>
+      <div id="mpi-drop-status" class="mpi-status" aria-live="polite"></div>
+      <div class="row">
+        <div>
+          <div class="row-label" id="mpi-host-status" aria-live="polite">宿主连接状态：检测中…</div>
+          <div class="row-desc">Agent 稿件经 native messaging 宿主送达；未连接时用上面的拖拽兜底</div>
+        </div>
+      </div>
+      <div class="row" id="mpi-failed-row" hidden>
+        <div class="row-label" id="mpi-failed-status" aria-live="polite"></div>
+        <div class="row-desc">原因由插件后台记录；下一篇成功送入后自动清除</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>编辑器交互</h2>
+      <div class="info-card">
+        <div class="info-line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg>
+          <span class="info-key">注入方式</span>
+          <span>编辑器页面右侧有浮动面板</span>
+        </div>
+        <div class="info-line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12" rx="2"></rect><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"></path></svg>
+          <span class="info-key">快捷键</span>
+          <span>文本框内 <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>Enter</kbd></span>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-label">打开发布页</div>
+          <div class="row-desc" id="mpi-open-editor-desc">不在编辑器时先打开公众号编辑器</div>
+        </div>
+        <button id="openEditorBtn" class="btn">
+          <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 3h7v7"></path><path d="M21 3l-9 9"></path><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"></path></svg>
+          </span>
+          <span>打开发布页</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>图片上传缓存</h2>
+      <div class="row">
+        <div>
+          <div class="row-label" id="cacheCount">已缓存 0 张图片</div>
+          <div class="row-desc">避免重复上传到微信素材库</div>
+        </div>
+        <button id="clearCacheBtn" class="btn btn-danger">清空</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>外部网页调起 <span class="section-tag">高级 / 开发者</span></h2>
+      <div id="mpi-ext-empty" class="mpi-ext-empty" hidden aria-live="polite">
+        当前不允许任何外部网页调起 PubKit
+      </div>
+      <div id="mpi-ext-empty-desc" class="row-desc" hidden>
+        白名单为空时，任何第三方网页的调起请求都会被拒绝。第三方网页只能把稿件投进发布页，发布永远由你自己点。
+      </div>
+      <div id="mpi-ext-list"></div>
+      <div class="mpi-ext-add">
+        <input id="mpi-ext-input" type="text" placeholder="https://tool.example.com 或 *.example.com" aria-label="要加入白名单的 origin" />
+        <button id="mpi-ext-add-btn" class="btn" type="button">添加</button>
+      </div>
+      <div id="mpi-ext-status" class="mpi-status" aria-live="polite"></div>
+      <div class="mpi-ext-id-block">
+        <div class="row-desc">
+          扩展 ID（接入方需要；点下面按钮复制一段已经填好 ID 的代码）。
+          换浏览器 profile / 重新加载扩展后 ID 可能变，换环境后请重新复制。
+        </div>
+        <div id="mpi-ext-id" class="mpi-ext-id-value"></div>
+        <button id="mpi-ext-copy-btn" class="btn" type="button">复制接入代码</button>
+        <div id="mpi-ext-copy-status" class="mpi-status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">
+    <div class="footer-line">只填不发 · 发布由你点</div>
+    <div class="footer-meta">PubKit · 编辑器：ProseMirror · 图片上传：微信内部 API</div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

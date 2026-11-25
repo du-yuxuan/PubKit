@@ -1,0 +1,230 @@
+{
+  "_note": "微信公众号 SVG 排版白名单唯一真相源。生成器、注入器、测试三方共享此文件。所有 why 均提炼自 立项调研资料：微信公众号SVG交互实现技术.md，不臆造。",
+  "bannedElements": [
+    {
+      "tag": "script",
+      "why": "微信图文正文禁 <script>，会被直接过滤，无法执行任何 JS（调研 §一、§三）。"
+    },
+    {
+      "tag": "style",
+      "why": "微信会剥离 <style> 块与外部 CSS，所有样式必须走内联（调研 §一、§三）。"
+    },
+    {
+      "tag": "embed",
+      "why": "微信自 2021.6 起彻底禁用 <embed>（调研 §三）。"
+    },
+    {
+      "tag": "defs",
+      "why": "<defs> 承载的渐变/裁剪/滤镜/use/mpath 都依赖 url(#id)，而 id 被禁，整段失效（调研 §三）。"
+    }
+  ],
+  "bannedAttrs": [
+    {
+      "name": "id",
+      "why": "依赖 url(#id) 的 use/clipPath/filter/渐变/蒙版/mpath 全部失效（调研 §三）。"
+    },
+    {
+      "name": "class",
+      "why": "CSS 必须内联，class 选择器在微信正文里无对应样式生效（调研 §三）。"
+    },
+    {
+      "name": "defs",
+      "why": "<defs> 相关引用（use/clipPath 等）依赖 id，defs 本身也被禁（调研 §三）。"
+    },
+    {
+      "name": "href",
+      "why": "href 指向的引用会被微信过滤，SVG <image> 因此不可用，图片须走 foreignObject + HTML <img>（调研 §七硬约束）。"
+    },
+    {
+      "name": "xlink:href",
+      "why": "xlink:href 与 href 同理被过滤，且 xlink: 前缀属性整体被剥除（调研 §三、content.js scrubBannedAttrs）。"
+    }
+  ],
+  "bannedAttrPrefixes": [
+    {
+      "prefix": "xmlns:",
+      "why": "微信会剥除以 xmlns: 开头的命名空间声明属性（content.js scrubBannedAttrs）。"
+    },
+    {
+      "prefix": "xlink:",
+      "why": "微信会剥除以 xlink: 开头的属性（如 xlink:href），xlink 命名空间整体不可用（content.js scrubBannedAttrs）。"
+    }
+  ],
+  "smilElements": [
+    "animate",
+    "animateTransform",
+    "animateMotion",
+    "set"
+  ],
+  "smilAnimatable": {
+    "_note": "animate/set 的白名单是 attributeName；animateTransform/animateMotion 的 attributeName 恒为 transform，可动画的维度在 type（animateTransform）与 path（animateMotion）上。调研 §三 那张表的列名叫「可用 attributeName」是文档表述不精确，这里按 SVG 真实语义拆开。",
+    "animate": [
+      {
+        "attributeName": "x",
+        "why": "实测可用：<animate> 动画 X 坐标（调研 §三白名单）。"
+      },
+      {
+        "attributeName": "y",
+        "why": "实测可用：<animate> 动画 Y 坐标（调研 §三白名单）。"
+      },
+      {
+        "attributeName": "width",
+        "why": "实测可用：<animate> 动画宽度；注意与 repeatCount=indefinite 组合会在 2022.3 后失效。"
+      },
+      {
+        "attributeName": "height",
+        "why": "实测可用：<animate> 动画高度；同上循环陷阱。"
+      },
+      {
+        "attributeName": "opacity",
+        "why": "实测可用：<animate> 透明度，交互揭示的核心属性（调研 §三、§五）。"
+      },
+      {
+        "attributeName": "d",
+        "why": "实测可用：<animate> 路径数据，用于形变动画（调研 §三白名单）。"
+      },
+      {
+        "attributeName": "points",
+        "why": "实测可用：<animate> 多边形顶点，用于形状切换（调研 §三白名单）。"
+      },
+      {
+        "attributeName": "stroke-width",
+        "why": "实测可用：<animate> 描边宽度（调研 §三白名单）。"
+      },
+      {
+        "attributeName": "stroke-linecap",
+        "why": "实测可用：<animate> 描边端点（调研 §三白名单）。"
+      },
+      {
+        "attributeName": "stroke-dashoffset",
+        "why": "实测可用：<animate> 虚线偏移，用于描边动画（调研 §三白名单）。"
+      },
+      {
+        "attributeName": "fill",
+        "why": "实测可用：<animate> 填充色（调研 §三白名单）。"
+      }
+    ],
+    "set": [
+      {
+        "attributeName": "visibility",
+        "why": "实测可用：<set> 单次切换可见性（调研 §三白名单）。"
+      }
+    ],
+    "animateTransform": [
+      {
+        "attributeName": "transform",
+        "why": "<animateTransform> 恒动画 transform 这一个 attributeName，可动画的变换种类由 type 决定（见 transformTypes）。"
+      }
+    ]
+  },
+  "smilTransformTypes": [
+    {
+      "type": "translate",
+      "why": "实测可用：<animateTransform type=\"translate\"> 平移，轮播/滑帧主用（调研 §三、§五）。"
+    },
+    {
+      "type": "scale",
+      "why": "实测可用：<animateTransform type=\"scale\"> 缩放（调研 §三白名单）。"
+    },
+    {
+      "type": "rotate",
+      "why": "实测可用：<animateTransform type=\"rotate\"> 旋转；圆心须设计在 SVG 中点（调研 §三、§八）。"
+    },
+    {
+      "type": "skewX",
+      "why": "实测可用：<animateTransform type=\"skewX\"> 水平斜切（调研 §三白名单）。"
+    },
+    {
+      "type": "skewY",
+      "why": "实测可用：<animateTransform type=\"skewY\"> 垂直斜切（调研 §三白名单）。"
+    }
+  ],
+  "smilMotionAttrs": [
+    {
+      "attributeName": "path",
+      "why": "实测可用：<animateMotion path=\"...\"> 沿路径运动；animateMotion 不用 attributeName（调研 §三白名单）。"
+    }
+  ],
+  "animationEvents": [
+    {
+      "event": "click",
+      "why": "单击触发，最通用的交互入口（调研 §四）。"
+    },
+    {
+      "event": "dblclick",
+      "why": "双击触发，用于骗赞流（调研 §四）。"
+    },
+    {
+      "event": "mousedown",
+      "why": "按下即触发（调研 §四）。"
+    },
+    {
+      "event": "touchstart",
+      "why": "触摸触发，移动端主用（调研 §四）。"
+    }
+  ],
+  "animationEventDelaySuffix": {
+    "supported": true,
+    "format": "+Ns（如 click+0.8s 表示点击后延迟 0.8s）",
+    "why": "begin 支持 +延迟 后缀，用于「先动再显示另一张图」等时序编排（调研 §四）。"
+  },
+  "canvas": {
+    "width": 677,
+    "unit": "px",
+    "forbidPercentWidth": true,
+    "why": "微信忽略 width=\"100%\"，画布与 svg 的 width 属性必须都是 677（微信正文容器宽，1:1）。2026-10-30 前是 750：微信对 foreignObject 里的 HTML 不走 viewBox 缩放（按 CSS px 直接渲染），viewBox 750 + width 677 时内容宽出 10.8%，真机两次反馈「展开时继续变大」。写 750 还会触发微信「内容结构检测」的溢出 / 居中不一致告警。"
+  },
+  "forbiddenCss": {
+    "urlQuoted": {
+      "pattern": "url\\(\\s*[\"'].*?[\"']\\s*\\)",
+      "why": "background:url() 内的地址不能加引号（单双都不行），否则被微信丢弃（调研 §三、§八）。"
+    },
+    "maxWidth": {
+      "pattern": "max-width",
+      "why": "max-width 会被微信忽略，需写死像素宽度（调研 §三）。"
+    },
+    "negativeMarginLeft": {
+      "pattern": "margin-left:\\s*-",
+      "why": "margin-left 负值（如 -100%）会被微信抹去（调研 §三）。"
+    },
+    "positionNeedsFlex": {
+      "rule": "position 非 static 时，其祖先需 display:flex 该 position/z-index 才生效",
+      "why": "position/z-index 需在 flex 容器前提下才生效（调研 §三）。"
+    }
+  },
+  "specialMechanisms": {
+    "tspanLeaf": {
+      "value": true,
+      "why": "微信特有属性：SVG 内文本必须用 <text><tspan leaf=\"\"> 包裹，否则不渲染（调研 §六）。"
+    },
+    "spanLeaf": {
+      "value": true,
+      "why": "微信特有属性：HTML 侧的行内内容（文字与 <img>）必须用 <span leaf=\"\"> 包裹，否则微信正文（ProseMirror）只按默认正文样式渲染、图片被踢出容器各自成块（2026-10 真机定位）。"
+    },
+    "mpStyleTypeValue": {
+      "value": 10000,
+      "why": "文末追加 <mp-style-type data-value=\"10000\"> 启用微信特殊渲染（display:none 由微信处理）（调研 §六）。"
+    },
+    "viewBoxWidth": {
+      "value": 677,
+      "why": "viewBox 宽必须等于 svg 的 width 属性（画布 1:1，2026-10-30 改，此前是固定 750）。不一致就自带缩放比，而微信对 foreignObject 里的 HTML 不走 viewBox 缩放，内容会比容器宽出一截。"
+    }
+  },
+  "limits": {
+    "styleBudgetChars": 50000,
+    "why": "微信对单篇图文的样式量有上限，工程上约定内联 style 总字节不超过 50000（docs/WECHAT_LIMITS.md）。"
+  },
+  "publishLimits": {
+    "_note": "发布层检查（skill/lib/check.js）的阈值。这里每一项都是**工程约定值**，调研资料里找不到微信官方出处，不是「微信规定」，需人工确认后再当硬指标用。",
+    "titleMaxLength": {
+      "value": 64,
+      "source": "约定值，需人工确认",
+      "why": "公众号标题长度上限未在调研资料中给出；64 是工程上防止标题被编辑器截断的保守值。"
+    },
+    "bodyMaxLength": {
+      "value": 20000,
+      "source": "约定值，需人工确认",
+      "why": "公众号正文长度上限未在调研资料中给出；20000 是工程上防止单篇图文过长的保守值（字符数，非字节）。"
+    }
+  }
+}

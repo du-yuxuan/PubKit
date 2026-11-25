@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify tag matches manifest version
+        run: |
+          VERSION=$(node -p "require('./plugin/manifest.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not match plugin/manifest.json version $VERSION" >&2
+            exit 1
+          fi
+
+      - name: Install test dependencies
+        run: cd tests && npm ci
+
+      - name: Build extension and skill archives
+        run: node tools/build-release.mjs --no-site
+
+      - name: Build complete bundle
+        run: node tools/build-bundle.mjs --public
+
+      - name: Generate checksums
+        run: |
+          cd release
+          sha256sum *.zip > SHA256SUMS.txt
+
+      - name: Prepare release notes
+        run: cp CHANGELOG.md release/RELEASE_NOTES.md
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release/*.zip \
+            release/SHA256SUMS.txt \
+            release/RELEASE_NOTES.md \
+            --title "PubKit $GITHUB_REF_NAME" \
+            --notes-file release/RELEASE_NOTES.md

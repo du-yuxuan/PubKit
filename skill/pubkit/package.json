@@ -1,0 +1,7 @@
+{
+  "name": "pubkit",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PubKit 发布编排 skill：把排好的 HTML 组装成 spool v2 稿件，投给浏览器插件（CommonJS）",
+  "type": "commonjs"
+}

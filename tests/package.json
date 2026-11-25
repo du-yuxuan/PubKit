@@ -1,0 +1,13 @@
+{
+  "name": "mp-injector-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Unit tests for PubKit content/background/popup scripts",
+  "scripts": {
+    "test": "node run-unit.js"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.0",
+    "puppeteer": "^25.11.0"
+  }
+}
