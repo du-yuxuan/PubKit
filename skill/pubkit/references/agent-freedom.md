@@ -3,6 +3,11 @@
 > 面向调 **pubkit** skill 的 Agent：**什么能改、改到什么程度、哪些绝对不能碰**。
 > 排版层的自由度（theme / preset / style / raw）属于外部可选上游（MpDesign /
 > `mp-wechat-layout`），不在本仓库；本文只讲**投递层**。
+>
+> **路径约定**：源码仓库里浏览器扩展在 `plugin/`；完整包（`PubKit-0.5.0-完整包.zip`）
+> 里同一份扩展在 `extension/`。本文提到 `plugin/...` 时，完整包请换成 `extension/...`。
+> Skill 单独下载（`pubkit-skill-0.5.0.zip`）时不含 `docs/`，文档链接指向公开仓库；
+> 完整包内对应文件在包根 `docs/`。
 
 投递这件事有四层自由度，从粗到细：
 
@@ -216,6 +221,6 @@ node skill/pubkit/cli.js publish out/article.html --platform xhs \
 ## 相关文档
 
 - 排版层自由度 → 外部可选上游（MpDesign / `mp-wechat-layout`），不在本仓库
-- 投递协议（字段 / 文件名 / 原子写） → [`../../docs/PUBKIT_PROTOCOL.md`](../../../docs/PUBKIT_PROTOCOL.md)
-- 平台契约（唯一事实源） → `plugin/background/platform-adapters.js`
-- 手动验收清单 → [`../../docs/USER_GUIDE.md`](../../../docs/USER_GUIDE.md)
+- 投递协议（字段 / 文件名 / 原子写） → [`docs/PUBKIT_PROTOCOL.md`](https://github.com/du-yuxuan/pubkit/blob/main/docs/PUBKIT_PROTOCOL.md)
+- 平台契约（唯一事实源） → `plugin/background/platform-adapters.js`（完整包为 `extension/background/platform-adapters.js`）
+- 手动验收清单 → [`docs/USER_GUIDE.md`](https://github.com/du-yuxuan/pubkit/blob/main/docs/USER_GUIDE.md)

@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { writeZip, collectFiles, verifyZip } from './build-release.mjs';
 
@@ -30,6 +31,24 @@ const RELEASE = path.join(ROOT, 'release');
 const INSTALL_NOTE_SRC = path.join(ROOT, 'tools', 'install-note.md');
 const PUBLIC_DOCS_SRC = path.join(ROOT, 'tools', 'public-docs.json');
 const PUBLIC_ONLY = process.argv.includes('--public');
+
+// 许可证 / 商用授权 / 第三方声明随完整包根分发：PolyForm Noncommercial 的
+// Notices 条款要求每个拿到副本的人也拿到条款与 Required Notice。源码 monorepo
+// 里这些文件在 github-release/，公开导出仓库里在根目录；两处都认。
+const LEGAL_FILES = ['LICENSE', 'COMMERCIAL.md', 'THIRD_PARTY_NOTICES.md'];
+
+function resolveRepoFile(name) {
+  const candidates = [path.join(ROOT, name), path.join(ROOT, 'github-release', name)];
+  const hit = candidates.find((p) => fs.existsSync(p));
+  if (!hit) {
+    throw new Error('找不到 ' + name + '（应在仓库根或 github-release/）');
+  }
+  return hit;
+}
+
+function sha256File(p) {
+  return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+}
 
 function rel(p) {
   return path.relative(ROOT, p).split(path.sep).join('/');
@@ -125,11 +144,19 @@ const sections = [];
   entries.push(...withPrefix('docs', docs));
   sections.push([PUBLIC_ONLY ? 'docs/ (public)' : 'docs/', docs.length]);
 }
+{
+  const legal = LEGAL_FILES.map((name) => ({ rel: name, abs: resolveRepoFile(name) }));
+  entries.push(...legal);
+  sections.push(['LICENSE / COMMERCIAL / THIRD_PARTY', legal.length]);
+}
 entries.push({ rel: '安装说明.md', abs: installTmp });
 sections.push(['安装说明.md', 1]);
 
 // ── 结构自检：必须存在 / 必须不存在 ─────────────────────────────────────
 const rels = new Set(entries.map((e) => e.rel));
+if (rels.size !== entries.length) {
+  throw new Error('总包里有重复文件路径');
+}
 const mustHave = [
   'extension/manifest.json',
   'skill/pubkit/SKILL.md',
@@ -138,6 +165,7 @@ const mustHave = [
   'agent/register.sh',
   'agent/README.md',
   '安装说明.md',
+  ...LEGAL_FILES,
 ];
 for (const m of mustHave) {
   if (!rels.has(m)) throw new Error('总包缺少必需文件：' + m);
@@ -163,6 +191,36 @@ try {
 } finally {
   fs.rmSync(path.dirname(installTmp), { recursive: true, force: true });
 }
+
+// build-release 先写 RELEASE_MANIFEST.json（扩展 + Skill）。完整包在它之后
+// 才生成，所以在这里把完整包追加进去，保证 Release 附带的清单覆盖三个 zip。
+// 重复跑 build-bundle 时按 name 替换，不堆重复条目。
+const manifestPath = path.join(RELEASE, 'RELEASE_MANIFEST.json');
+const bundleArtifact = {
+  name: path.basename(out),
+  kind: 'zip',
+  path: path.basename(out),
+  source: 'extension/ + skill/pubkit/ + agent/ + docs/ + 安装说明.md + ' + LEGAL_FILES.join(' / '),
+  bytes: fs.statSync(out).size,
+  files: entries.length,
+  sha256: sha256File(out),
+};
+let manifest;
+if (fs.existsSync(manifestPath)) {
+  manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+} else {
+  console.warn('[build-bundle] 警告：release/RELEASE_MANIFEST.json 不存在，先写一份只含完整包的清单；' +
+    '正常发布流程应先跑 build-release.mjs');
+  manifest = { name: 'PubKit release', version, artifacts: [] };
+}
+manifest.version = version;
+manifest.artifacts = (Array.isArray(manifest.artifacts) ? manifest.artifacts : [])
+  .filter((a) => a.name !== bundleArtifact.name);
+manifest.artifacts.push(bundleArtifact);
+manifest.builtAt = new Date().toISOString();
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+console.log('[build-bundle] RELEASE_MANIFEST.json 已纳入完整包（共 ' +
+  manifest.artifacts.length + ' 个 zip 产物）');
 
 console.log('[build-bundle] 版本 ' + version + '（来源 plugin/manifest.json）');
 if (PUBLIC_ONLY) {

@@ -66,6 +66,29 @@ const SRC = {
   pubkitSkill: path.join(ROOT, 'skill', 'pubkit'),
 };
 
+// 许可证 / 第三方声明随 zip 分发。PolyForm Noncommercial 的 Notices 条款要求
+// 每个拿到副本的人也拿到条款与 Required Notice；扩展 / Skill 单独下载时没有
+// 仓库根文档，所以直接放进 zip 根。源码 monorepo 里这些文件在 github-release/，
+// 公开导出仓库里在根目录；两处都认，避免同一份构建脚本在两个树里行为不一致。
+const LEGAL_FILES = {
+  license: 'LICENSE',
+  commercial: 'COMMERCIAL.md',
+  thirdParty: 'THIRD_PARTY_NOTICES.md',
+};
+
+function resolveRepoFile(name) {
+  const candidates = [path.join(ROOT, name), path.join(ROOT, 'github-release', name)];
+  const hit = candidates.find((p) => fs.existsSync(p));
+  if (!hit) {
+    throw new Error('找不到 ' + name + '（应在仓库根或 github-release/）');
+  }
+  return hit;
+}
+
+function legalEntry(name) {
+  return { rel: name, abs: resolveRepoFile(name) };
+}
+
 const VERIFY = !process.argv.includes('--no-verify');
 const NO_SITE = process.argv.includes('--no-site');
 
@@ -341,31 +364,39 @@ function dirStats(dir) {
   };
 }
 
-function addZip(name, srcDir, mustHave) {
+function addZip(name, srcDir, mustHave, extraFiles = []) {
   const { files, skipped } = collectFiles(srcDir);
   warnSkipped(srcDir, skipped);
   if (!files.length) throw new Error('来源目录为空：' + rel(srcDir));
   if (mustHave && !files.some((f) => f.rel === mustHave)) {
     throw new Error(rel(srcDir) + ' 里找不到 ' + mustHave + '（zip 根目录结构不对）');
   }
+  const allFiles = files.concat(extraFiles);
+  const seen = new Set();
+  for (const f of allFiles) {
+    if (seen.has(f.rel)) throw new Error(name + ' 里有重复文件：' + f.rel);
+    seen.add(f.rel);
+  }
   const out = path.join(RELEASE, name);
-  writeZip(out, files);
+  writeZip(out, allFiles);
   let verified = '';
   if (VERIFY) {
-    const v = verifyZip(out, files);
+    const v = verifyZip(out, allFiles);
     verified = '，' + v.tool + ' 解包回读 ' + v.files + ' 个文件逐字节一致';
   } else {
     verified = '，未做解包回读（--no-verify）';
   }
-  console.log('[build-release] 写出 ' + name + '：' + files.length + ' 个文件，' +
+  console.log('[build-release] 写出 ' + name + '：' + allFiles.length + ' 个文件，' +
     fs.statSync(out).size + ' bytes' + verified);
+  const source = rel(srcDir) + '/' +
+    (extraFiles.length ? ' + ' + extraFiles.map((f) => f.rel).join(' + ') : '');
   return {
     name,
     kind: 'zip',
     path: name,
-    source: rel(srcDir) + '/',
+    source,
     bytes: fs.statSync(out).size,
-    files: files.length,
+    files: allFiles.length,
     sha256: sha256File(out),
   };
 }
@@ -389,8 +420,14 @@ function main() {
   const artifacts = [];
   // 扩展：plugin/ 的**内容**必须是 zip 根（manifest.json 在根），这样
   // chrome://extensions →「加载已解压的扩展程序」选解压目录就能用。
-  artifacts.push(addZip('pubkit-extension-' + version + '.zip', SRC.extension, 'manifest.json'));
-  artifacts.push(addZip('pubkit-skill-' + version + '.zip', SRC.pubkitSkill, 'SKILL.md'));
+  // LICENSE / THIRD_PARTY_NOTICES 也放在根；Chrome 会忽略这两个非扩展文件。
+  artifacts.push(addZip('pubkit-extension-' + version + '.zip', SRC.extension, 'manifest.json', [
+    legalEntry(LEGAL_FILES.license),
+    legalEntry(LEGAL_FILES.thirdParty),
+  ]));
+  artifacts.push(addZip('pubkit-skill-' + version + '.zip', SRC.pubkitSkill, 'SKILL.md', [
+    legalEntry(LEGAL_FILES.license),
+  ]));
 
   // 站点包：目录而不是 zip（Netlify 直接吃目录；zip 反而多一步解压）。
   // --no-site 时不构建也不复制，清单里明确记一笔，避免读者以为站点包被漏掉。

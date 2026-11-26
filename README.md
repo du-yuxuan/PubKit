@@ -67,8 +67,8 @@ PubKit 把一份**自包含 HTML**（样式内联、图片已带入，不依赖�
 | X | 无独立标题，折进正文首行 | 纯文本，≤ 280 字（X 自己的计数可能更严格） | ≤ 4 张 | 经 intent 的 `hashtags` 参数交给 X 展开 | 由你点 |
 
 公众号保留 HTML / SVG 结构；小红书与 X 按纯文本填入。
-这些上限是平台规则，不是 PubKit 的偏好。超限时 PubKit **不静默截断**：正文原样送入并提示
-精简或拆条；标题若按平台规则截断，会在面板或预览卡里写明。
+这些上限是平台规则，不是 PubKit 的偏好。超限时 PubKit **不静默截断**：正文与图片会提示
+精简或拆条；公众号标题在 popup 路径不拦截，由发布页按平台规则处理。
 
 ## 只填不发
 
@@ -116,8 +116,11 @@ Firefox / Safari 未适配。
 ## 许可证
 
 PubKit 采用 **PolyForm Noncommercial 1.0.0**，source-available，个人与非商业用途免费；
-商业使用需要单独授权，见 [COMMERCIAL.md](COMMERCIAL.md) 与 [LICENSE](LICENSE)。
+商业使用需要单独授权，见 [COMMERCIAL.md](COMMERCIAL.md)、[LICENSE](LICENSE) 与
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 许可证正文以 [PolyForm Noncommercial 1.0.0 官方文本](https://polyformproject.org/licenses/noncommercial/1.0.0) 为准，本项目未改写条款。
+
+Required Notice: Copyright Duyuxuan (https://pubkit.dyxuuu.com/)
 
 ---
 

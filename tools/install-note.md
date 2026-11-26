@@ -11,7 +11,7 @@
 | `pubkit-extension-0.5.0.zip` | 只有浏览器扩展；zip 根目录就是 `manifest.json` | 解压，在「加载已解压的扩展程序」里选中根目录带 `manifest.json` 的那个文件夹 |
 | `pubkit-skill-0.5.0.zip` | 只有投递 Skill；zip 根目录是 `SKILL.md` | 解压到 `<Skill 根目录>/pubkit/`。宿主不在这个包里，只在完整包 |
 
-完整包解压后有四部分：
+完整包解压后包含四个目录，另有 `安装说明.md` 与许可证文件：
 
 | 目录 | 是什么 | 要不要装 |
 | --- | --- | --- |
@@ -19,6 +19,9 @@
 | `agent/` | native messaging 宿主（`native-host.mjs`）+ 注册脚本（`register.sh`）。让命令行 / Skill 能把稿件投递给扩展。 | 用 Skill / CLI 才装 |
 | `skill/` | Agent 侧 Skill：`pubkit`（发布编排）。 | 用 Agent 才装 |
 | `docs/` | 协议、对外接口、各平台 DOM 分析等文档。 | 按需读 |
+
+> **路径说明**：完整包里浏览器扩展在 `extension/`；`docs/` 里提到的 `plugin/`、
+> `tools/`、`tests/` 是源码仓库路径，完整包不含 `tools/` 与 `tests/`。
 
 > **只填不发**：三个平台的「发布」按钮都由你自己在发布页上点，本工具一次都不会替你点。
 > 这是产品的硬边界，写死在代码与测试里。
@@ -67,6 +70,8 @@ bash agent/register.sh --extension-id <上一步记住的 32 位扩展 ID>
   Opera / Vivaldi），给每个命中的浏览器写好宿主配置。
 - 想先看看会写什么、暂不落盘：加 `--dry-run`。
 - **Windows** 上走的是「注册表 + `.cmd` shim」，与 macOS / Linux 不同，同一个脚本会自动分流。
+  Windows 需要先安装 **Git Bash**（Git for Windows 自带），在 Git Bash 里运行
+  `bash agent/register.sh …`；不要用 cmd 或 PowerShell 直接执行 `.sh`。
 - 注册完要**完全退出浏览器再重开**（Chrome 会留在后台，宿主配置只在浏览器启动时读一次）。
 
 > **为什么压缩包里没有预置注册产物**：注册产物会烤进**本机 node 的绝对路径**和
@@ -106,3 +111,18 @@ bash agent/register.sh --extension-id <上一步记住的 32 位扩展 ID>
 - **需要公众号 SVG 交互排版**：请单独安装外部排版产品 **mpdesign**（原 mp-wechat-layout），
   它不是 PubKit 的一部分，也不由本包提供。PubKit 只负责把排版产物投递到发布页，
   不依赖排版实现即可工作。
+
+---
+
+## 五、许可证
+
+PubKit 采用 **PolyForm Noncommercial 1.0.0**（source-available，不是 OSI 定义的开源软件）：
+
+- 许可证全文：<https://polyformproject.org/licenses/noncommercial/1.0.0>
+- **Required Notice: Copyright Duyuxuan (https://pubkit.dyxuuu.com/)**
+- 商业使用需要单独授权，见完整包根目录的 `COMMERCIAL.md`，或
+  <https://github.com/du-yuxuan/pubkit/blob/main/COMMERCIAL.md>。
+
+许可证与 Required Notice 随分发包一起提供：扩展 zip 根目录含 `LICENSE` 与
+`THIRD_PARTY_NOTICES.md`；Skill zip 根目录含 `LICENSE`；完整包根目录含
+`LICENSE`、`COMMERCIAL.md` 与 `THIRD_PARTY_NOTICES.md`。

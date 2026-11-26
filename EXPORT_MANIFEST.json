@@ -1,10 +1,10 @@
 {
   "name": "PubKit public export",
   "version": "0.5.0",
-  "exportedAt": "2026-11-26T14:27:43.347Z",
+  "exportedAt": "2026-11-26T16:02:27.456Z",
   "totals": {
     "files": 155,
-    "bytes": 3453785
+    "bytes": 3459907
   },
   "files": [
     {
@@ -84,8 +84,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 7565,
-      "sha256": "73f90c519bb95553d3e42046b2ecb30b932a07775f02a3560663fd6d4f03383f"
+      "bytes": 7689,
+      "sha256": "9048413d875d515fee5893e94848551e2c85733a85eac33dc99c6ab2170d9c41"
     },
     {
       "path": "SECURITY.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "agent/README.md",
-      "bytes": 8706,
-      "sha256": "f08e1eb4bb9b5780aed5fef9c7081d26837401771a1e51dc1e009c7c85a25c17"
+      "bytes": 8573,
+      "sha256": "60ea3ea1a1896c2424fcac6472774480bbed07c5de2f681641db7e97964e192e"
     },
     {
       "path": "agent/native-host.mjs",
@@ -254,8 +254,8 @@
     },
     {
       "path": "skill/pubkit/SKILL.md",
-      "bytes": 15279,
-      "sha256": "d0898b4e7f544a7f710627ddc764c456de1f8f4ec531d15d8720f2a100891a12"
+      "bytes": 15807,
+      "sha256": "4364a70d140d34633b69a457bcae8a3fefa431d5ca2dafd78978779f28a6aad0"
     },
     {
       "path": "skill/pubkit/cli.js",
@@ -294,8 +294,8 @@
     },
     {
       "path": "skill/pubkit/references/agent-freedom.md",
-      "bytes": 11475,
-      "sha256": "b6a0ed8a5287ce85539a79d700775ff7c1705edb0e802afe64d80387aecc581a"
+      "bytes": 11972,
+      "sha256": "4a76c4cd3a6fc80a4808c2e10af81e09e4ff8b09d8640918ac4f580087f11cff"
     },
     {
       "path": "tests/.gitignore",
@@ -724,8 +724,8 @@
     },
     {
       "path": "tools/build-bundle.mjs",
-      "bytes": 7523,
-      "sha256": "912619a5df167bc60f2517b2125032efdc7f1d72ee60949859143c128d57d8a7"
+      "bytes": 10066,
+      "sha256": "9c734bab67a9e94db8846bcdb33fb82c70a2472585a0c2a7541316cc64919ddb"
     },
     {
       "path": "tools/build-core-script.js",
@@ -734,8 +734,8 @@
     },
     {
       "path": "tools/build-release.mjs",
-      "bytes": 20390,
-      "sha256": "b14a319ae366a7effe0612040de1f737c8dbaec80e426ef0b4be369574f00c6c"
+      "bytes": 21864,
+      "sha256": "2531549523a3140aaeeb87eec1f67ac80082cb04bd09ce0d288693e95fd7f12b"
     },
     {
       "path": "tools/export-github.mjs",
@@ -744,8 +744,8 @@
     },
     {
       "path": "tools/install-note.md",
-      "bytes": 6220,
-      "sha256": "954a3674be250c6ebd7b92807706f0140478b4c6570f67ec84bd2b0054af4f41"
+      "bytes": 7309,
+      "sha256": "264545ecdb350f24ebace5fc33183c9e87a34c31eca59fbad2580bc55d5f8ef4"
     },
     {
       "path": "tools/probe-bilibili-publish.js",

@@ -9,7 +9,7 @@ Agent（skill push）  →  ~/.pubkit/spool/*.json  →  native-host.mjs  →  �
 
 ## 安装（三步）
 
-1. **加载已解压扩展**：`chrome://extensions` → 开「开发者模式」→「加载已解压的扩展程序」→ 选本仓库的 `plugin/`。
+1. **加载已解压扩展**：`chrome://extensions` → 开「开发者模式」→「加载已解压的扩展程序」→ 源码仓库选 `plugin/`，完整包选 `extension/`。
 2. **拿扩展 ID**：popup 的「复制接入代码」会带 ID；或 `chrome://extensions` 卡片。
    注册宿主后，宿主也会把 ID 写到 `~/.pubkit/extension-id`（见下面「扩展 ID 发现」）。
 3. **注册宿主**：

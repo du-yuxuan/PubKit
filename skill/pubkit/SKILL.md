@@ -11,6 +11,11 @@ description: 把排好的文章（公众号秀米级 SVG 交互排版 / 任意 H
 **不排版、不发布。** 排版是外部可选上游（例如 MpDesign）的事；
 发布永远是用户在平台页面上自己点。
 
+**路径约定**：源码仓库里浏览器扩展在 `plugin/`；完整包（`PubKit-0.5.0-完整包.zip`）
+里同一份扩展在 `extension/`。下文提到 `plugin/...` 时，完整包请换成 `extension/...`。
+Skill 单独下载（`pubkit-skill-0.5.0.zip`）时不含 `docs/`，文档链接指向公开仓库；
+完整包内对应文件在包根 `docs/`。
+
 ## 与排版上游的分工
 
 | 层 | 谁做 | 产物 |
@@ -43,8 +48,8 @@ wechat」。所以给 AI 的指令里**不必每次重复平台**——规格写
 ## 三平台能力矩阵
 
 平台规则（上限、URL、正文模式）的**唯一事实源**是插件那份
-`plugin/background/platform-adapters.js`；本 skill 带一份**只读镜像**
-（`lib/platforms.js`），由 `tests/t_pubkit_skill.js` 跨文件锁死。
+`plugin/background/platform-adapters.js`（完整包为 `extension/background/platform-adapters.js`）；
+本 skill 带一份**只读镜像**（`lib/platforms.js`），由 `tests/t_pubkit_skill.js` 跨文件锁死。
 
 | | 微信公众号 `wechat` | 小红书 `xhs` | X `x` |
 | --- | --- | --- | --- |
@@ -61,7 +66,7 @@ wechat」。所以给 AI 的指令里**不必每次重复平台**——规格写
 它们与标题/正文/图片/话题走**同一条信封**（spool v2 的顶层 `controls` 映射），
 但 Phase 2a 的定位是**编目 + 闸门**：一个控件都不自动填（`impl:false` 全表），
 请求它得到的是「已编目、未接入」的说明，不是一次点击。设计见
-[`../../docs/CONTROLS_ENVELOPE.md`](../../docs/CONTROLS_ENVELOPE.md)。
+[`docs/CONTROLS_ENVELOPE.md`](https://github.com/du-yuxuan/pubkit/blob/main/docs/CONTROLS_ENVELOPE.md)。
 
 这一行的数字由 `tests/t_pubkit_skill.js` **从控件表数出来**逐格比对，不手抄——
 三份文档手工合计漂过的教训（7190 vs 实跑 7290）在 `tests/run-unit.js` 顶部记着。
@@ -224,5 +229,7 @@ Phase 2a 全表 `impl:false`：**一个控件都不自动填**。设了会得到
 | `no_token`（公众号） | 同一个浏览器里打开一次 `mp.weixin.qq.com`，让地址栏出现 `token=` |
 | 标题/正文超限 | 自己精简——插件**不会**替你截断 |
 
-协议细节（字段、文件名、原子写约定）见 [`../../docs/PUBKIT_PROTOCOL.md`](../../docs/PUBKIT_PROTOCOL.md)；
-手动验收清单见 [`../../docs/USER_GUIDE.md`](../../docs/USER_GUIDE.md)。
+协议细节（字段、文件名、原子写约定）见
+[`docs/PUBKIT_PROTOCOL.md`](https://github.com/du-yuxuan/pubkit/blob/main/docs/PUBKIT_PROTOCOL.md)；
+手动验收清单见
+[`docs/USER_GUIDE.md`](https://github.com/du-yuxuan/pubkit/blob/main/docs/USER_GUIDE.md)。
