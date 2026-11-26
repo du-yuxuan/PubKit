@@ -11,8 +11,9 @@
 //   4. **CLI 行为**：publish / status / doctor 的输出与退出码
 //      （0 成功、1 用法错误、2 稿件级错误）。
 //
-// 边界：mp-wechat-layout 的 push.js 是**旧排版技能**（legacy 只支持
-// wechat/xhs），本测试钉住「它没被改过」——pubkit 侧另带一份三平台镜像。
+// 边界：PubKit 用自包含的 lib/shared/push.js（与 mpdesign 的
+// 外部排版层/lib/push.js 同源）。本测试锁住它的平台白名单仍是
+// wechat/xhs——三平台发布走 publish 自己的平台表，不靠扩这个白名单。
 const H = require('./harness.js');
 const fs = require('fs');
 const os = require('os');
@@ -26,7 +27,7 @@ const CLI = path.join(SKILL, 'cli.js');
 const PUB = require(path.join(SKILL, 'lib', 'publish.js'));
 const PL = require(path.join(SKILL, 'lib', 'platforms.js'));
 const SP = require(path.join(SKILL, 'lib', 'spool.js'));
-const PUSH = require(path.join(ROOT, 'skill', 'mp-wechat-layout', 'lib', 'push.js'));
+const PUSH = require(path.join(SKILL, 'lib', 'shared', 'push.js'));
 const ADAPTERS = require(path.join(ROOT, 'plugin', 'background', 'platform-adapters.js'));
 
 // 临时目录（每个 case 用自己的子目录，避免互相污染）。
@@ -192,11 +193,12 @@ try {
     H.check('popup 镜像 ' + p.id + ' URL 一致', row.url, p.url);
   }
 
-  // ── 1c. 旧排版技能的 push.js 没被改过 ────────────────────────
+  // ── 1c. shared push 的平台白名单保持 wechat/xhs ────────────
   //
-  // mp-wechat-layout 是 mpdesign 线在管的老技能，它的平台白名单保持 wechat/xhs；
-  // pubkit 侧另带三平台镜像，**不去改它**。
-  H.check('push.js 的 SUPPORTED_PLATFORMS 仍是 wechat/xhs',
+  // lib/shared/push.js 是 spool 投递的共享实现（与 mpdesign 的 layout push 同源），
+  // 它的 SUPPORTED_PLATFORMS 保持 wechat/xhs；pubkit 的三平台发布由
+  // lib/platforms.js 与 publish 负责，**不靠扩这个白名单**。
+  H.check('shared push 的 SUPPORTED_PLATFORMS 仍是 wechat/xhs',
     PUSH.SUPPORTED_PLATFORMS.join(','), 'wechat,xhs');
 
   // ── 2. payload 组装 ──────────────────────────────────────────
@@ -483,7 +485,7 @@ try {
     H.check('图片清单记的是落盘后的绝对路径', onDisk.images.length, 1);
     H.checkTrue('图片清单是绝对路径', path.isAbsolute(onDisk.images[0].path));
     H.check('正文里的 src 已改写成绝对路径',
-      onDisk.html.indexOf(path.join(dir, 'assets', 'WRITE-ID', '1.png')) >= 0, true);
+      onDisk.html.indexOf(path.join(dir, 'assets', 'WRITE-ID', '1.png').split(path.sep).join('/')) >= 0, true);
   }
 
   // ── 4. CLI 行为 ───────────────────────────────────────────────

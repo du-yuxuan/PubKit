@@ -1,6 +1,7 @@
 // 目标浏览器定向回归：
 //   ① payload：targetBrowser 接受合法 slug / 拒绝非法值，未设置时不改变 v2 schema
-//   ② CLI：push --browser 写入字段；browsers 列出本机浏览器/宿主/扩展
+//   ② CLI：publish --browser 写入字段；doctor --json 的 host.browsers 列出本机
+//      浏览器/宿主/扩展（PubKit 没有 push / browsers 子命令）
 //   ③ register.sh：每个浏览器独立脚本 + manifest path 指向它；默认合并旧 origins
 //   ④ 宿主：两份 host 共享一个 spool，只有 targetBrowser 匹配的那个转发并 ack，
 //      不匹配的跳过且不删文件（模拟 Arc 抢 Zigzag 稿件的真实事故）
@@ -10,11 +11,12 @@ const os = require('os');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 
-const LIB = path.join(__dirname, '..', 'skill', 'mp-wechat-layout');
+const SKILL = path.join(__dirname, '..', 'skill', 'pubkit');
+const CLI = path.join(SKILL, 'cli.js');
 const HOST = path.join(__dirname, '..', 'agent', 'native-host.mjs');
-const B = require(path.join(LIB, 'lib', 'browsers.js'));
-const P = require(path.join(LIB, 'lib', 'push.js'));
-const R = require(path.join(LIB, 'lib', 'render.js'));
+// PubKit 自包含：浏览器探测与 spool 投递都用 skill/pubkit/lib/shared/。
+const B = require(path.join(SKILL, 'lib', 'shared', 'browsers.js'));
+const P = require(path.join(SKILL, 'lib', 'shared', 'push.js'));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -36,7 +38,7 @@ function writeFiles(files) {
 
 function runCli(args, env) {
   try {
-    const out = execFileSync('node', [path.join(LIB, 'cli.js')].concat(args), {
+    const out = execFileSync('node', [CLI].concat(args), {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 20000,
@@ -158,14 +160,16 @@ function stopHost(h) {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
-  // ── 2. CLI：--browser 与 browsers ──
+  // ── 2. CLI：publish --browser 与 doctor --json ──
   {
     const tmp = mkdtemp('pubkit-target-cli-');
     const html = '<h1>定向 CLI</h1><p>正文</p>';
     const htmlPath = path.join(tmp, 'article.html');
     fs.writeFileSync(htmlPath, html, 'utf8');
 
-    const ok = runCli(['push', htmlPath, '--browser', 'zigzag'], { PUBKIT_SPOOL_DIR: tmp });
+    // PubKit 的公开入口是 publish（没有 push 子命令）。--spool-dir 指到临时目录，
+    // 不碰 ~/.pubkit/spool；publish 只落盘，不开浏览器。
+    const ok = runCli(['publish', htmlPath, '--platform', 'wechat', '--browser', 'zigzag', '--spool-dir', tmp]);
     H.check('cli: --browser exits 0', ok.code, 0);
     H.checkContains('cli: stdout names target', ok.out, '目标浏览器 zigzag');
     const files = fs.readdirSync(tmp).filter((f) => f.endsWith('.json'));
@@ -173,22 +177,23 @@ function stopHost(h) {
     const written = JSON.parse(fs.readFileSync(path.join(tmp, files[0]), 'utf8'));
     H.check('cli: targetBrowser written', written.targetBrowser, 'zigzag');
 
-    const missing = runCli(['push', htmlPath, '--browser'], { PUBKIT_SPOOL_DIR: tmp });
-    H.check('cli: --browser missing value exits 2', missing.code, 2);
+    const missing = runCli(['publish', htmlPath, '--platform', 'wechat', '--browser', '--spool-dir', tmp]);
+    H.check('cli: --browser missing value exits 1', missing.code, 1);
     H.checkContains('cli: --browser missing value message', missing.out, '--browser 缺少取值');
 
-    const unknown = runCli(['push', htmlPath, '--browser', 'firefox'], { PUBKIT_SPOOL_DIR: tmp });
+    const unknown = runCli(['publish', htmlPath, '--platform', 'wechat', '--browser', 'firefox', '--spool-dir', tmp]);
     H.check('cli: unknown browser exits 1', unknown.code, 1);
     H.checkContains('cli: unknown browser message', unknown.out, '只支持');
 
     const tmp2 = mkdtemp('pubkit-target-cli2-');
-    const plain = runCli(['push', htmlPath], { PUBKIT_SPOOL_DIR: tmp2 });
+    const plain = runCli(['publish', htmlPath, '--platform', 'wechat', '--spool-dir', tmp2]);
     H.check('cli: no --browser exits 0', plain.code, 0);
     const plainFile = fs.readdirSync(tmp2).filter((f) => f.endsWith('.json'))[0];
     const plainPayload = JSON.parse(fs.readFileSync(path.join(tmp2, plainFile), 'utf8'));
     H.check('cli: no --browser omits field', 'targetBrowser' in plainPayload, false);
 
-    // browsers --json：假 HOME，六个浏览器 + Chrome Preferences + Zigzag state.json
+    // doctor --json 的 host.browsers：假 HOME，六个浏览器 + Chrome Preferences +
+    // Zigzag state.json。PubKit 没有 browsers 子命令，探测结果从 doctor 读。
     const home = mkdtemp('pubkit-browsers-home-');
     const chrome = path.join(home, 'Library/Application Support/Google/Chrome');
     const arc = path.join(home, 'Library/Application Support/Arc/User Data');
@@ -218,18 +223,21 @@ function stopHost(h) {
       enabled: true, version: '0.4.0', unpackedPath: zigPlugin,
     });
 
-    const list = runCli(['browsers', '--json'], { HOME: home });
-    H.check('browsers: exits 0', list.code, 0);
+    const doc = runCli(['doctor', '--json', '--spool-dir', tmp], {
+      HOME: home,
+      PUBKIT_RECEIPT_DIR: path.join(home, 'receipts'),
+    });
+    H.check('doctor: exits 0', doc.code, 0);
     let rows = [];
-    try { rows = JSON.parse(list.out); } catch (e) { rows = []; }
-    H.check('browsers: six detected', rows.length, 6);
-    H.check('browsers: ids', rows.map((r) => r.id).sort().join(','), 'arc,brave,chrome,chromium,edge,zigzag');
+    try { rows = JSON.parse(doc.out).host.browsers; } catch (e) { rows = []; }
+    H.check('doctor: six detected', rows.length, 6);
+    H.check('doctor: ids', rows.map((r) => r.id).sort().join(','), 'arc,brave,chrome,chromium,edge,zigzag');
     const chromeRow = rows.find((r) => r.id === 'chrome') || {};
     const zigRow = rows.find((r) => r.id === 'zigzag') || {};
-    H.check('browsers: chrome host registered', chromeRow.hostRegistered, true);
-    H.check('browsers: chrome extension detected', chromeRow.extensionPath, '/fake/chrome-plugin');
-    H.check('browsers: zigzag extension detected', zigRow.extensionPath, zigPlugin);
-    H.check('browsers: zigzag version', zigRow.extensionVersion, '0.4.0');
+    H.check('doctor: chrome host registered', chromeRow.hostRegistered, true);
+    H.check('doctor: chrome extension detected', chromeRow.extensionPath, '/fake/chrome-plugin');
+    H.check('doctor: zigzag extension detected', zigRow.extensionPath, zigPlugin);
+    H.check('doctor: zigzag version', zigRow.extensionVersion, '0.4.0');
 
     fs.rmSync(tmp, { recursive: true, force: true });
     fs.rmSync(tmp2, { recursive: true, force: true });

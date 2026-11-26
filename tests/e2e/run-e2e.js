@@ -8,7 +8,14 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const SUITES = ['verify2.js', 'verify3.js', 'verify4.js', 'verify5.js', 'verify6.js', 'verify7.js', 'verify9.js', 'verify11.js', 'verify12.js', 'verify13.js', 'verify15.js', 'verify16.js', 'verify17.js', 'verify18.js', 'verify19.js', 'verify20.js', 'verify21.js', 'verify23.js', 'verify24.js', 'verify25.js'];
+// suite 清单从同目录 suites.json 读：源码仓库 20 个；公开导出构建时由导出脚本
+// 用 14 个的公开清单替换同文件（去掉依赖 mpdesign 渲染层的 suite）。
+const SUITES = JSON.parse(fs.readFileSync(path.join(__dirname, 'suites.json'), 'utf8'));
+if (!Array.isArray(SUITES) || !SUITES.length ||
+    !SUITES.every((s) => typeof s === 'string' && /^verify\d+\.js$/.test(s))) {
+  console.error('tests/e2e/suites.json 必须是非空的 verifyN.js 文件名数组');
+  process.exit(2);
+}
 
 // 家目录隔离守护：跑前快照 ~/.pubkit/{receipts,spool}，全部 suite 跑完后比对。
 //

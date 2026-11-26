@@ -8,22 +8,28 @@
 > `#mp-injector-payload`）已于 2026-11 移除；native messaging + spool 仍是 Agent
 > 的主通道，**把稿件文件拖进 popup** 是它的兜底（同一条 SW 路由，见第八节）。
 >
-> 另有一个**不经过 Agent** 的入口：Skill 预览产物页在浏览器里打开时，扩展的
-> `plugin/page/bridge.js` 会自动挂一个浮动按钮 + **平台选择器**（微信 / 小红书 / X，
-> 默认微信），点击后按所选平台走 SW 既有的 `mpImport`（公众号）或 `importDraftFile`
-> （小红书 / X）路由（见第八·1 节）。它不复用、也不恢复旧的 payload script 协议。
+> 另有一个**不经过 Agent** 的入口：兼容预览页（例如 mpdesign 等排版工具生成的自包含
+> HTML）在浏览器里打开时，扩展的 `plugin/page/bridge.js` 会自动挂一个浮动按钮 +
+> **平台选择器**（微信 / 小红书 / X，默认微信），点击后按所选平台走 SW 既有的
+> `mpImport`（公众号）或 `importDraftFile`（小红书 / X）路由（见第八·1 节）。
+> 它不复用、也不恢复旧的 payload script 协议。
+>
+> PubKit 只做投递，不生成排版。Agent 侧公开入口是 `skill/pubkit/cli.js` 的
+> `publish` / `status` / `doctor`；排版由外部可选上游（例如 mpdesign）负责。
 
 ## 一、架构
 
 ```
 Agent 侧                              本机磁盘                       浏览器侧
 ────────────────────────────────    ─────────────────────────    ──────────────────────────
-skill/mp-wechat-layout（排版）        ~/.pubkit/spool/             agent/native-host.mjs（Chrome 按需拉起）
-  cli.js build spec.json               <id>-<platform>.json          4 字节小端长度前缀 + UTF-8 JSON 帧
-skill/pubkit（投递）                   assets/<id>/<n>.<ext>                │  {type:'draft', payload}
-  cli.js publish 产物.html --platform      │  fs.watch + 500ms 轮转            ▼
-      │  产出 v2 稿件（图片只给路径/URL，传输层零 Base64）              plugin/background/service-worker.js
-      ▼                                                                  connectNative('com.pubkit.agent')
+外部排版产物（例如 mpdesign）          ~/.pubkit/spool/             agent/native-host.mjs（Chrome 按需拉起）
+  自包含 HTML 文章页                   <id>-<platform>.json          4 字节小端长度前缀 + UTF-8 JSON 帧
+        │                                  assets/<id>/<n>.<ext>            │  {type:'draft', payload}
+        ▼                                       │  fs.watch + 500ms 轮转      ▼
+skill/pubkit（投递）                            │                    plugin/background/service-worker.js
+  cli.js publish 产物.html --platform           │                    connectNative('com.pubkit.agent')
+      │  产出 v2 稿件（图片只给路径/URL，传输层零 Base64）
+      ▼
                                   平台判定（platform-adapters.js）
                                     规则计划 → 图片归一 → 按平台开页
                                     （storage 分槽 + targetTabId + badge）
@@ -41,8 +47,8 @@ skill/pubkit（投递）                   assets/<id>/<n>.<ext>                
 
 | 组件 | 文件 | 职责 |
 | --- | --- | --- |
-| Agent 侧入口（排版） | `skill/mp-wechat-layout/cli.js push`（实现 `lib/push.js`） | 把 build 产物页写成 v2 spool 稿件；dataURL 解码落盘 `assets/<id>/`，html 里改写为绝对路径。**只支持 wechat / xhs**（旧入口，不许被扩成三平台） |
-| Agent 侧入口（投递） | `skill/pubkit/cli.js publish`（实现 `lib/publish.js`，复用 `lib/push.js` 的资产流水线） | 同一份产物页，按 wechat / xhs / x 组装 v2 稿件并按原子写约定落盘；`status` / `doctor` 是只读观测 |
+| Agent 侧公开入口 | `skill/pubkit/cli.js publish`（实现 `lib/publish.js`，复用 `lib/shared/push.js` 的资产流水线） | 把任意来源的自包含 HTML 按 wechat / xhs / x 组装 v2 稿件并按原子写约定落盘；`status` / `doctor` 是只读观测 |
+| 共享投递实现 | `skill/pubkit/lib/shared/push.js` | v2 payload 组装、`<!--pv-body-->` 正文切分、dataURL 解码落盘；`publish` 与本仓库测试共用这一份 |
 | spool 目录 | `~/.pubkit/spool/`（`PUBKIT_SPOOL_DIR` 可覆盖） | Agent 与宿主之间的交接介质，纯文件、无守护进程 |
 | native messaging 宿主 | `agent/native-host.mjs`（Node） | 扫 spool、按 `payload.id` 转发 draft、收到 ack 删文件、响应 ping；扩展连上时把扩展 ID 写到 `~/.pubkit/extension-id`（见第四节）。**由 Chrome 在 `connectNative` 时按需拉起，端口断开即退出**——寿命绑定浏览器会话，不是常驻 daemon |
 | 扩展 service worker | `plugin/background/service-worker.js` | 常持宿主端口（退避重连 + alarms 保活）、draft 路由（平台判定 → 规则计划/正文组装 → 图片归一 → 分槽开页/badge） |
@@ -53,16 +59,16 @@ skill/pubkit（投递）                   assets/<id>/<n>.<ext>                
 端口归 **service worker**，不归 content script：content script 没有
 `nativeMessaging` 权限，也不该每个页面各连一个宿主。
 
-**产物页自带平台标记**：`renderPage` 在 `<head>` 里写
+**产物页自带平台标记**：兼容排版产物应在 `<head>` 里写
 `<meta name="pubkit-platform" content="wechat|xhs|x">`（取自规格的 `platform`
-字段，缺省 `wechat`）。**push / publish / bridge（预览页浮动按钮）都以它为缺省
+字段，缺省 `wechat`）。**publish / bridge（预览页浮动按钮）都以它为缺省
 平台来源**——优先级一律是「命令行旗标 > spec.platform > 这个 meta > wechat」。
 理由很直接：产物页自己不声明平台时，一篇小红书稿长得跟公众号页一模一样，
 下游只能猜，猜错的代价是整篇稿投错地方。
 
 ## 二、payload v2（spool 文件内容）
 
-字段与实现逐字一致（`skill/mp-wechat-layout/lib/push.js` 的 `buildPushPayload` 产出，
+字段与实现逐字一致（`skill/pubkit/lib/shared/push.js` 的 `buildPushPayload` 产出，
 `plugin/background/fill-rules.js` 的 `resolveFillPlan` 消费）。字段序即文档序：
 
 | 字段 | 类型 | 说明 |
@@ -210,9 +216,9 @@ publish 成功时仍会在 notes 里提醒一次。
 `rename` 在同一文件系统内是单一原子动作：宿主要么看不到这个文件，要么看到完整的
 新文件，永远不会读到写了一半的 JSON。
 
-> **现状（2026-11-13）**：`cli.js push` 已按上面的约定落盘——`lib/push.js` 的
-> `writeFiles()` 先写资产（`assets/<id>/<n>.<ext>`），再把 spool JSON 写进
-> **同目录**的 `<id>-<platform>.json.tmp` 并 `rename()` 成最终名。
+> **现状（2026-11-13）**：`skill/pubkit/cli.js publish`（经 `lib/shared/push.js`）
+> 已按上面的约定落盘——`writeFiles()` 先写资产（`assets/<id>/<n>.<ext>`），再把
+> spool JSON 写进**同目录**的 `<id>-<platform>.json.tmp` 并 `rename()` 成最终名。
 > 宿主对半包文件仍有容忍（`JSON.parse` 失败即忽略，下一轮轮转再试，不崩也不删），
 > 但**任何新的写入方（第三方 Agent / 脚本）都必须按上面的约定做 rename**。
 
@@ -221,14 +227,14 @@ publish 成功时仍会在 notes 里提醒一次。
 浏览器 id 用稳定 slug：`chrome` / `arc` / `edge` / `brave` / `chromium` / `zigzag` / `ego`。
 
 ```bash
-node skill/mp-wechat-layout/cli.js browsers
-node skill/mp-wechat-layout/cli.js push out/article.html --browser zigzag
+node skill/pubkit/cli.js doctor
+node skill/pubkit/cli.js publish out/article.html --browser zigzag
 ```
 
-- `browsers` 列出本机已装浏览器、宿主 manifest、PubKit 扩展（Zigzag 读
+- `doctor` 列出本机已装浏览器、宿主 manifest、PubKit 扩展（Zigzag 读
   `~/Library/Application Support/Zigzag/Extensions/*/state.json` 的 `unpackedPath`；
   Chromium 系读 Preferences / Extensions，尽力检测）。
-- `push --browser <id>` 在 spool JSON 里写 `targetBrowser`。不传 = 任意浏览器
+- `publish --browser <id>` 在 spool JSON 里写 `targetBrowser`。不传 = 任意浏览器
   （旧行为，向后兼容）。
 - `register.sh` 给每个检测到的浏览器生成独立启动脚本
   `本机宿主目录/pubkit-host-<id>.sh`，脚本里烤 `PUBKIT_BROWSER=<id>`；manifest 的
@@ -416,14 +422,14 @@ content script，浏览器默认不把它注入 `file://` 页面；未授权时�
 
 ## 八·1、网页自动按钮入口（无需 Agent）
 
-Agent 没装 / 宿主没注册 / 就想直接双击产物页预览时，Skill 预览页自己也能把正文
+Agent 没装 / 宿主没注册 / 就想直接双击产物页预览时，兼容预览页自己也能把正文
 送进目标平台的发布页。入口是扩展的 content script `plugin/page/bridge.js`（manifest
 里匹配 `https://*/*`、`http://*/*`、`file:///*`，`run_at: document_idle`，
 `all_frames: false`）。
 
 ### 检测（保守）
 
-**只认渲染层的稳定骨架**（`skill/mp-wechat-layout/lib/render.js` 的 `renderPage`）：
+**只认兼容排版产物必须满足的稳定骨架**（例如 mpdesign 的 `renderPage` 输出）：
 
 ```
 <main class="pv-preview" id="pv-preview">
@@ -557,7 +563,7 @@ chrome.runtime.sendMessage({
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
-| 预览页没有按钮 | 确认打开的是 `renderPage` 产物（两个 id 都在）；`file://` 页面检查「允许访问 file 网址」；改过插件后要在扩展管理页**重新加载**并刷新页面。 |
+| 预览页没有按钮 | 确认打开的是兼容预览页产物（两个 id 都在）；`file://` 页面检查「允许访问 file 网址」；改过插件后要在扩展管理页**重新加载**并刷新页面。 |
 | 点按钮提示「请先登录公众号后台」 | 同一个浏览器里打开一次 `mp.weixin.qq.com`（地址栏出现 `token=`），再回来点导入。 |
 | 提示「扩展已更新或重新加载，请刷新本页」 | 插件被重载后旧页面失去消息端口，刷新预览页即可。 |
 | 提示「预览正文为空」 | `#pv-zoom-inner` 里剥掉标记后没有内容；重新渲染产物。 |
@@ -570,9 +576,10 @@ chrome.runtime.sendMessage({
 `tests/t_pubkit_skill.js`（686 断言：平台镜像与插件契约逐条对齐（含控件表逐字锁）、
 v2 稿件组装、控件信封的键位与「空则不出现」、原子写、CLI 退出码与
 `--set` / `--confirm-risky` / `controls` 的预检、`SKILL.md` 控件数由表供数）、
+`tests/t_pubkit_push.js`（122 断言：共享 push 实现的 v2 字段、资产落盘与 CLI 退出码）、
 `tests/e2e/verify21.js`（30 断言，真 Chrome + 真扩展全链路，公众号默认路径）、
 `tests/e2e/verify24.js`（42 断言，真 Chrome + 三个域名全指本地假服务器，
-覆盖 bridge / popup 的平台选择路径；**尚未纳入 `run-e2e.js` 的 `SUITES`**）。
+覆盖 bridge / popup 的平台选择路径，已纳入 `run-e2e.js` 的 `suites.json`）。
 
 ## 九、故障自解释表
 
@@ -585,9 +592,9 @@ v2 稿件组装、控件信封的键位与「空则不出现」、原子写、CL
 | **平台未接入**（badge `!` + popup 失败台账「上篇稿件未能送入：尚未接入的平台：douyin（当前支持 wechat / xhs / x）（unsupported_platform）」） | 传进来的 `platform` 不是这三个值之一。改 Agent 侧的 `push --platform`（或 spool JSON 里的 `platform`）为 `wechat` / `xhs` / `x`；未知平台的稿件会留在宿主 spool 里（未 ack），改正后自动补发。 |
 | **图片获取失败**（预览卡 notes「图片获取失败: file:///…（检查 chrome://extensions 的「允许访问 file 网址」或改用拖拽）」） | 去 `chrome://extensions` 打开「允许访问 file 网址」，或在面板里手动上传这张本地图；该图已从正文移除，不会留一个破图。 |
 | **空稿件**（popup 回执「文件里没有可注入的内容」，reason `empty`） | 稿件没有正文内容：确认 Agent 产物里有正文（`push` 取 `<!--pv-body-->` 标记内的 HTML），或拖入的文件不是空文件。 |
-| **稿件一直留在 spool（没有浏览器打开编辑器）** | 先跑 `node skill/mp-wechat-layout/cli.js browsers`：确认目标浏览器已装、宿主已注册；若 `targetBrowser` 指向的浏览器没开/没注册，稿件会一直等。用 `push --browser <id>` 指定一个已注册的浏览器，或重跑 `register.sh`。 |
-| **坏 JSON 拖入** | popup 会把坏 JSON / 非 v2 JSON 当**裸 HTML** 包装后送入（能进去，但标题/封面/标签全走默认推导）。要按 v2 字段送入，请拖 `cli.js push` 产出的 spool JSON。宿主侧读到坏 JSON 文件则忽略不崩，下一轮轮转再试。 |
-| **预览页没有浮动按钮 / 平台选择器** | 确认页面是 Skill 预览产物（`#pv-preview` + `#pv-zoom-inner` 同时存在）；`file://` 页面去 `chrome://extensions` 打开「允许访问 file 网址」；改过插件后在扩展管理页重新加载并刷新页面。普通网页本来就没有这个按钮。 |
+| **稿件一直留在 spool（没有浏览器打开编辑器）** | 先跑 `node skill/pubkit/cli.js doctor`：确认目标浏览器已装、宿主已注册；若 `targetBrowser` 指向的浏览器没开/没注册，稿件会一直等。用 `publish --browser <id>` 指定一个已注册的浏览器，或重跑 `register.sh`。 |
+| **坏 JSON 拖入** | popup 会把坏 JSON / 非 v2 JSON 当**裸 HTML** 包装后送入（能进去，但标题/封面/标签全走默认推导）。要按 v2 字段送入，请拖 `skill/pubkit/cli.js publish` 产出的 spool JSON。宿主侧读到坏 JSON 文件则忽略不崩，下一轮轮转再试。 |
+| **预览页没有浮动按钮 / 平台选择器** | 确认页面是兼容预览产物（`#pv-preview` + `#pv-zoom-inner` 同时存在）；`file://` 页面去 `chrome://extensions` 打开「允许访问 file 网址」；改过插件后在扩展管理页重新加载并刷新页面。普通网页本来就没有这个按钮。 |
 | **小红书 / X 的发布页开了但内容是空的** | 发布页没登录（页面自己跳了登录页），内容脚本不填。在同一个浏览器里登录该平台再投一次；插件不猜登录态、也不拦在开页之前。 |
 | **正文超平台上限**（预览卡 notes「正文超出小红书上限：当前 N 字 / 上限 1000 字」） | 超限**不静默截断**——原样填入 + 明确提示。手动精简，或拆成多条笔记。 |
 
@@ -618,7 +625,7 @@ v2 稿件组装、控件信封的键位与「空则不出现」、原子写、CL
 
 | 层 | 位置 | 覆盖 |
 | --- | --- | --- |
-| 单元 | `tests/t_skill_push.js` | v2 字段与宿主/fill-rules 逐字对齐、图片双通道落盘与 src 改写、CLI 退出码、真宿主约定 |
+| 单元 | `tests/t_pubkit_push.js` | 共享 `skill/pubkit/lib/shared/push.js`：v2 字段与宿主/fill-rules 逐字对齐、图片双通道落盘与 src 改写、CLI 退出码、真宿主约定 |
 | 单元 | `tests/t_native_host.js` | 帧协议、启动扫描补发、ack 才删、ping→pong、半包/坏 JSON/stdin 断开 |
 | 单元 | `tests/t_browser_target.js` | payload 的 targetBrowser 接受/拒绝、CLI `--browser`/`browsers`、register 每浏览器脚本/manifest、双宿主定向过滤与「不匹配不 ack」 |
 | 单元 | `tests/t_sw_draft.js` | SW 端口管理、draft 路由各分支（微信逐字保持 + xhs/x 真实路由 + 未知平台拒绝）、图片归一、badge、失败台账 |
@@ -629,6 +636,6 @@ v2 稿件组装、控件信封的键位与「空则不出现」、原子写、CL
 | 单元 | `tests/t_bridge_platform.js` | 同一个入口的**三平台**回归：选择器三按钮与默认微信、主按钮文案随平台变、微信 → `mpImport`（带 `saveDraft`）/ 小红书 · X → `importDraftFile`（v2、不带 `saveDraft`）、五类回执（含 `unsupported_platform` 用服务端 detail）、DOM 顺序、平台 id 与 `platform-adapters.js` 一致 |
 | 单元 | `tests/t_pubkit_skill.js` | `skill/pubkit/`：平台镜像与插件平台契约逐条对齐（含 popup 那份镜像）、`push.js` 的 `SUPPORTED_PLATFORMS` 仍锁在 `wechat,xhs`、v2 稿件组装与字段顺序、原子写、CLI publish/status/doctor 与退出码；**CLI 控件侧**：`--set` 解析（多条 / 同键后者赢 / 缺 `=` / 值含 `=`）、未知旗标拒绝、未知控件键与 `schedule.confirm` 非法键、RISKY 三道门里 CLI 那道、`kind` 与值形状、`controls` 发现性子命令、`SKILL.md` 控件数由表供数 |
 | E2E | `tests/e2e/verify20.js` | native messaging **全链路**：spool → 真宿主 → SW → 新开编辑器页 → 预览卡 → 自动填入（缺省 `autoInject:true`）/ 一键填入（显式 `autoInject:false`） |
-| E2E | `tests/e2e/verify21.js` | **网页自动按钮全链路**（公众号默认路径）：真实 `renderPage` 预览页 → 按钮自动出现 → 点击 → SW 新开编辑器页 → 正文进 ProseMirror；普通网页 / 半套结构 / 编辑器页均不注入 |
-| E2E | `tests/e2e/verify24.js` | **三平台入口的平台选择路径**：bridge 选小红书 / X → SW 开对应发布页、切回微信 → 仍开带 token 的编辑器页；popup「打开发布页」与拖裸 HTML 都按所选平台路由。三个域名全 `--host-resolver-rules` 指到本地假服务器（不登录、不发布）。**未纳入 `run-e2e.js`** |
-| 手动 | `docs/USER_GUIDE.md` §九 | 真机 Chrome 验收清单（register 实跑、push 实跑、popup 拖拽 8 步、真机观感） |
+| E2E | `tests/e2e/verify21.js` | **网页自动按钮全链路**（公众号默认路径）：兼容预览页夹具 → 按钮自动出现 → 点击 → SW 新开编辑器页 → 正文进 ProseMirror；普通网页 / 半套结构 / 编辑器页均不注入 |
+| E2E | `tests/e2e/verify24.js` | **三平台入口的平台选择路径**：bridge 选小红书 / X → SW 开对应发布页、切回微信 → 仍开带 token 的编辑器页；popup「打开发布页」与拖裸 HTML 都按所选平台路由。三个域名全 `--host-resolver-rules` 指到本地假服务器（不登录、不发布）。 |
+| 手动 | `docs/USER_GUIDE.md` §七 | 真机 Chrome 验收清单（register 实跑、publish 实跑、popup 拖拽、兼容预览页与三平台入口、真机观感） |

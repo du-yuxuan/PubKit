@@ -8,7 +8,7 @@
 // doctor 是诊断命令，不该在用户的 spool 目录里留下自己的痕迹。
 //
 // 目录口径与宿主（agent/native-host.mjs）**同序同值**：
-//   spool    = PUBKIT_SPOOL_DIR 优先，默认 ~/.pubkit/spool（复用 push.js 的实现）
+//   spool    = PUBKIT_SPOOL_DIR 优先，默认 ~/.pubkit/spool（复用 shared/push.js 的实现）
 //   receipts = PUBKIT_RECEIPT_DIR 优先，默认 ~/.pubkit/receipts
 // 两边不一致的话，Agent 写的稿件宿主看不见，稿件会永远躺在 spool 里。
 'use strict';
@@ -17,10 +17,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const P = require('../../mp-wechat-layout/lib/push.js');
-const B = require('../../mp-wechat-layout/lib/browsers.js');
+const P = require('./shared/push.js');
+const B = require('./shared/browsers.js');
 
-// spool 目录（复用 push.js 的实现，保证与宿主同序同值）。
+// spool 目录（复用 shared/push.js 的实现，保证与宿主同序同值）。
 function spoolDir(override) {
   if (override && String(override).trim()) return path.resolve(String(override).trim());
   return P.defaultSpoolDir();
@@ -124,7 +124,7 @@ function listReceipts(dir, limit) {
   return out.slice(0, max);
 }
 
-// 宿主注册情况：复用 mp-wechat-layout/lib/browsers.js 的探测
+// 宿主注册情况：复用 shared/browsers.js 的探测
 // （浏览器清单、宿主 manifest、扩展位置全在那边，不复制一份）。
 function checkHost() {
   const browsers = B.detectBrowsers();

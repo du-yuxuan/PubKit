@@ -20,8 +20,13 @@ const fs = require('fs');
 const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
-const SKILL = path.join(ROOT, 'skill/mp-wechat-layout');
-const R = require(path.join(SKILL, 'lib', 'render.js'));
+const FIXTURES = path.join(__dirname, '..', 'fixtures');
+
+// 公开导出不带排版渲染层。正文夹具（含两个被测图片 URL）由 mpdesign 渲染层
+// 一次性生成后冻结，见 tests/fixtures/article-body.html 的文件头。
+function articleBody() {
+  return fs.readFileSync(path.join(FIXTURES, 'article-body.html'), 'utf8');
+}
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {
@@ -60,10 +65,7 @@ const CDN = 'https://mmbiz.qpic.cn/mmbiz_png/cdn/UP1/640?wx_fmt=png&from=appmsg'
     (() => { try { new Function(CORE_SRC); return true; } catch (e) { return e.message; } })() === true,
     (() => { try { new Function(CORE_SRC); return ''; } catch (e) { return e.message; } })());
 
-  const rendered = R.render({
-    title: '图片链路验证',
-    blocks: [{ type: 'drag-carousel', images: [{ src: REMOTE }, { src: MM }], height: 400 }]
-  });
+  const rendered = { payload: { html: articleBody() } };
 
   // 产物里的图必须是 HTML <img>，且包在 <span leaf=""> 里
   // （微信正文是 ProseMirror，只承认 leaf span 承载行内内容）。

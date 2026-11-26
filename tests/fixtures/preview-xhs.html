@@ -1,0 +1,76 @@
+<!--
+  冻结测试夹具（公开仓库）。
+  来源：mpdesign（原 mp-wechat-layout）渲染层 render.js / renderPage，merge-base c08ff2e；
+        源仓库 2026-11-26 合并后的版本。
+  生成：node .build/gen-public-fixtures.cjs（仅源仓库一次性运行；公开仓库不含生成器或排版代码）。
+  占位符 __PV_TITLE__ / __PV_BODY_MARKER__ 由公开 E2E 在读取时替换。
+  请勿手工编辑；渲染层变化后重生成并重跑公开 E2E。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="pubkit-platform" content="xhs">
+<title>__PV_TITLE__ · 小红书排版预览</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f6f7; color: #1a1a1a;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+.pv-header { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 20px 24px; }
+.pv-header h1 { margin: 0 0 10px; font-size: 20px; }
+.pv-banner { display: inline-block; padding: 4px 12px; border-radius: 6px; font-size: 13px; }
+.pv-banner-ok { background: #e8f5ee; color: #2e7d32; }
+.pv-banner-warn { background: #fff8e1; color: #8d6e00; }
+.pv-banner-err { background: #ffebee; color: #c62828; }
+.pv-meta { margin-top: 8px; font-size: 12px; color: #888; }
+.pv-issues { background: #fff; margin: 12px 24px; padding: 12px 16px; border-radius: 8px;
+  border: 1px solid #e8e8e8; font-size: 13px; }
+.pv-issues h3 { margin: 0 0 8px; font-size: 14px; }
+.pv-issues ul { margin: 0; padding-left: 18px; }
+.pv-issues li { margin-bottom: 6px; line-height: 1.5; }
+.pv-issues .pv-err code { color: #c62828; }
+.pv-issues .pv-warn code { color: #8d6e00; }
+.pv-snip { color: #888; font-size: 12px; word-break: break-all; }
+.pv-preview { max-width: 677px; margin: 16px auto; background: #fff;
+  border: 1px solid #e8e8e8; border-radius: 8px; overflow: hidden; }
+.pv-preview section { display: block; }
+.pv-zoom { width: 677px; max-width: 100%; margin: 0 auto; overflow: hidden; }
+.pv-zoom-inner { width: 677px; }
+</style>
+</head>
+<body>
+<header class="pv-header">
+  <h1>__PV_TITLE__</h1>
+  <div class="pv-banner pv-banner-ok">合规检查通过</div>
+  <div class="pv-meta">
+    目标平台 小红书 · 组件 raw-html · SVG 0 · 图片 0 · 内联样式 0 字节
+  </div>
+</header>
+
+<main class="pv-preview" id="pv-preview">
+  <div class="pv-zoom" id="pv-zoom">
+    <div class="pv-zoom-inner" id="pv-zoom-inner">
+<!--pv-body-->
+<section data-block="1"><p>__PV_BODY_MARKER__</p><h2>正文小标题</h2></section>
+<!--/pv-body-->
+    </div>
+  </div>
+</main>
+<script>
+function __fitZoom() {
+  var inner = document.getElementById("pv-zoom-inner");
+  var zoom = document.getElementById("pv-zoom");
+  var avail = zoom.clientWidth || 677;
+  var ratio = Math.min(1, avail / 677);
+  inner.style.zoom = ratio;
+  zoom.style.height = "";
+}
+__fitZoom();
+if (window.ResizeObserver) {
+  new ResizeObserver(__fitZoom).observe(document.getElementById("pv-zoom"));
+}
+window.addEventListener("resize", __fitZoom);
+</script>
+</body>
+</html>

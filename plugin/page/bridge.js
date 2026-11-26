@@ -1,8 +1,7 @@
 // 网页自动按钮入口：Skill 预览页 → 目标平台发布页（不需要 Agent / native messaging）。
 //
-// 这个 content script 匹配所有 http(s) / file 页面，但**只在 Skill 的预览产物页
-// 上挂 UI**。判据是产物页的稳定骨架（skill/mp-wechat-layout/lib/render.js 的
-// renderPage）：
+// 这个 content script 匹配所有 http(s) / file 页面，但**只在兼容预览页
+// （例如 mpdesign）的产物页上挂 UI**。判据是产物页的稳定骨架（renderPage 产物）：
 //
 //   <main class="pv-preview" id="pv-preview">
 //     <div class="pv-zoom" id="pv-zoom">
@@ -31,9 +30,9 @@
 // **是公众号专属**（编辑器 URL 必须带 token，拿不到就不开页）。平台路由在
 // handleDraft 里（routeForPlatform），所以非公众号走 importDraftFile。
 //
-// 正文边界标记与 skill/mp-wechat-layout/lib/push.js 的 PV_BODY_START /
+// 正文边界标记与共享 push.js（skill/pubkit/lib/shared/push.js）的 PV_BODY_START /
 // PV_BODY_END 逐字相同。content script 不能 require，所以只能抄字面量；
-// tests/t_bridge_page.js 会拿这两个常量与 push.js 的导出逐字比对，防止两边
+// tests/t_bridge_page.js 会拿这两个常量与 shared push 的导出逐字比对，防止两边
 // 各改各的。
 (function () {
   'use strict';

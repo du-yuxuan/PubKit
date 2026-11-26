@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* 把当前工作树导出成一个干净、可公开的 GitHub 仓库目录：
- *   dist/pubkit-github/
+ *   dist/pubkit-github/（可用 --out=<dir> 换到独立目录做 dry run）
  *
- * 用法：node tools/export-github.mjs [--with-site]
+ * 用法：node tools/export-github.mjs [--out=<dir>]
  *       [--unit-files=N --unit-assertions=N --e2e-suites=N
- *        --e2e-assertions=N --doc-guard-delta=N]
+ *        --e2e-assertions=N]
  *
- * 五个基线参数按导出目录实跑值替换 README 的测试基线占位符；缺省时保留
+ * 四个基线参数按导出目录实跑值替换 README 的测试基线占位符；缺省时保留
  * 占位符并打印警告（不会拿源仓库数字冒充导出结果）。
  *
  * 这个脚本只负责「铺文件 + 自检」，不 commit、不 push、不改源文件。
@@ -16,19 +16,17 @@
  *   · junk 过滤、目录遍历直接复用 tools/build-release.mjs 的 collectFiles，
  *     不再写第二套 node_modules / .build / agent-hosts 规则；
  *   · 公开文档白名单只有 tools/public-docs.json 一份，build-bundle.mjs --public
- *     也读它，避免两边各抄一份后漂移；
+ *     也读它，避免两边各抄一份后漂移；docs/public/<name> 存在时优先用公开变体；
  *   · 导出后必须过三道闸：文档相对链接、禁止路径/密钥扫描、公开文档内部串扫描。
  *     任何一道失败都以非 0 退出，不留下一个「看起来像发布件」的目录；
  *   · 导出目录里有一份 tools/export-github.mjs 自己，方便以后在导出仓库里重跑。
  *
- * 导出范围（默认）：
- *   github-release/* 铺到根、plugin/、skill/、agent/ 三文件、shared/、demo/、
- *   tests/（不含 node_modules 与 certs/*.pem）、docs/ 公开白名单、
- *   tools/build-release.mjs + build-bundle.mjs + export-github.mjs +
- *   install-note.md + public-docs.json。
- *
- * --with-site 额外带上 landing/（过滤二维码 / 截图 / out* / data-uris.json）
- * 与 scripts/build-site.mjs。站点导出是可选能力，默认不碰。
+ * 导出范围（PubKit-only）：
+ *   github-release/* 铺到根、plugin/、skill/pubkit/（9 个文件；不带
+ *   mpdesign 的排版 skill 目录）、agent/ 三文件、shared/、公开测试集
+ *   （tests/ 去掉 mpdesign 单测与 visual-baseline，并用 e2e/public + fixtures +
+ *   README.public.md 覆盖）、docs/ 公开白名单、tools/ 构建脚本。
+ *   不复制 demo/、landing/、scripts/ 或站点相关目录。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,15 +36,27 @@ import { fileURLToPath } from 'node:url';
 import { collectFiles } from './build-release.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'dist', 'pubkit-github');
+
+function cliArg(name) {
+  const eq = process.argv.find((a) => a.startsWith('--' + name + '='));
+  if (eq) return eq.slice(name.length + 3);
+  const i = process.argv.indexOf('--' + name);
+  if (i >= 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--')) {
+    return process.argv[i + 1];
+  }
+  return null;
+}
+
+const OUT_ARG = cliArg('out');
+const OUT = OUT_ARG
+  ? (path.isAbsolute(OUT_ARG) ? OUT_ARG : path.resolve(ROOT, OUT_ARG))
+  : path.join(ROOT, 'dist', 'pubkit-github');
 const RELEASE_SRC = path.join(ROOT, 'github-release');
-const WITH_SITE = process.argv.includes('--with-site');
 const BASELINE_TOKENS = {
   UNIT_FILES: 'unit-files',
   UNIT_ASSERTIONS: 'unit-assertions',
   E2E_SUITES: 'e2e-suites',
   E2E_ASSERTIONS: 'e2e-assertions',
-  DOC_GUARD_DELTA: 'doc-guard-delta',
 };
 // E2E 假页面里的占位 token（工具写文件时留下的 SECRET 形状）。公开仓库不该
 // 出现未填的占位符，统一换成固定测试串。写法拆开，避免导出脚本自己命中自己。
@@ -75,11 +85,33 @@ const TOOL_FILES = [
   'probe-xhs-publish.js',
   'real-mp-guard-check.js',
   'real-mp-jsapi-probe.js',
-  'real-mp-verify.js',
 ];
 
+// 公开测试集：源码测试里去掉 mpdesign 排版单测与旧排版入口测试。
+const MP_DESIGN_TESTS = new Set([
+  't_skill_aliases.js',
+  't_skill_auto_motion.js',
+  't_skill_capabilities.js',
+  't_skill_check.js',
+  't_skill_components.js',
+  't_skill_freedom.js',
+  't_skill_render.js',
+  't_skill_spacing.js',
+  't_skill_validate.js',
+  't_tokens_guard.js',
+]);
+const PUBLIC_TEST_EXCLUDES = new Set([...MP_DESIGN_TESTS, 't_skill_push.js']);
+
+// 公开 E2E 只保留 tests/e2e/public/suites.json 里的 14 个 suite。其余 verify
+// 直接依赖 mpdesign 渲染层（verify9/12/15/17/18/19），verify22 是源码内部
+// 46 分钟长审计，都不进公开仓库。
+const PUBLIC_E2E_SUITES = new Set([
+  'verify2.js', 'verify3.js', 'verify4.js', 'verify5.js', 'verify6.js',
+  'verify7.js', 'verify11.js', 'verify13.js', 'verify16.js', 'verify20.js',
+  'verify21.js', 'verify23.js', 'verify24.js', 'verify25.js',
+]);
+
 // 路径级禁止项：导出目录里出现任何一条就失败。
-// scripts/ 只有 --with-site 时的 scripts/build-site.mjs 是例外。
 const FORBIDDEN_PATH_RES = [
   /(^|\/)admin(\/|$)/,
   /(^|\/)netlify(\/|$)/,
@@ -96,6 +128,11 @@ const FORBIDDEN_PATH_RES = [
   /(^|\/)\.env(\.|$)/,
   /\.zip$/i,
   /\.pem$/i,
+  new RegExp('(^|/)skill/' + 'mp-wechat-layout(/|$)'),
+  /(^|\/)demo(\/|$)/,
+  /(^|\/)tests\/visual-baseline(\/|$)/,
+  /(^|\/)landing(\/|$)/,
+  /(^|\/)scripts(\/|$)/,
 ];
 const FORBIDDEN_BASENAMES = new Set([
   'EARLY' + '_BIRD.md',
@@ -147,6 +184,7 @@ const INTERNAL_STRINGS = [
   'CASCADE' + '_AUDIT',
   'PHONE' + '_VERIFY',
   'agent/' + 'hosts',
+  'skill/' + 'mp-wechat-layout/',
 ];
 
 // 源码注释与历史文档里会引用不导出的内部目录。导出时把它们换成不含内部
@@ -194,6 +232,8 @@ const SANITIZE_REPLACEMENTS = [
   ['docs/' + 'CASCADE' + '_AUDIT.md', '级联审计记录'],
   ['docs/' + 'EARLY' + '_BIRD.md', '上线运营文档'],
   ['docs/' + 'PHONE' + '_VERIFY.md', '真机验证文档'],
+  // 公开仓库不带 mpdesign 的排版 skill；注释里的内部路径换成中性说法。
+  ['skill/' + 'mp-wechat-layout/', '外部排版层/'],
   ['agent/' + 'hosts/', '本机宿主目录/'],
   ['agent/' + 'hosts', '本机宿主目录'],
   ['backups' + '/', '备份目录/'],
@@ -227,9 +267,6 @@ function warn(message) {
 }
 
 function isAllowedPath(rel) {
-  if (rel.startsWith('scripts/')) {
-    return WITH_SITE && rel === 'scripts/build-site.mjs';
-  }
   const base = path.posix.basename(rel);
   if (FORBIDDEN_BASENAMES.has(base)) return false;
   return !FORBIDDEN_PATH_RES.some((re) => re.test(rel));
@@ -287,20 +324,6 @@ function sha256File(p) {
 
 function isTextFile(rel) {
   return !BINARY_EXT.has(path.posix.extname(rel).toLowerCase());
-}
-
-// 公开导出里唯一需要改写的一处：skill 组件目录把「平台功能对标」链到了
-// 不导出的内部调研目录。改成纯文本说明，既保留溯源语义，又不留下死链。
-function sanitizeKnownLinks() {
-  const p = path.join(OUT, 'skill', 'mp-wechat-layout', 'references', 'component-catalog.md');
-  if (!fs.existsSync(p)) fail('找不到待清洗的 component-catalog.md');
-  const oldLink = '[`平台功能对标.md`](../../../立项调研资料：平台功能对标.md)';
-  const text = fs.readFileSync(p, 'utf8');
-  if (!text.includes(oldLink)) {
-    fail('component-catalog.md 里的内部调研链接形状变了，请更新 tools/export-github.mjs 的清洗规则');
-  }
-  fs.writeFileSync(p, text.replace(oldLink, '内部调研记录（未随本次公开导出提供）'));
-  console.log('[export-github] 已清洗 component-catalog.md 的内部调研链接');
 }
 
 function scanForbiddenPaths() {
@@ -375,51 +398,6 @@ function scanInternalStrings() {
   console.log('[export-github] 内部串全局扫描：0 命中');
 }
 
-function appendUserGuideNote() {
-  const guide = path.join(OUT, 'docs', 'USER_GUIDE.md');
-  if (!fs.existsSync(guide)) fail('导出目录缺少 docs/USER_GUIDE.md');
-  fs.appendFileSync(guide, [
-    '',
-    '---',
-    '',
-    '> **公开导出说明**：上面的「72 文件 / 9278 断言」是**源仓库全量**基线；本仓库',
-    '> 不含 `t_skill_components.js` 与 `t_tokens_guard.js`，单测文件数会少 **2** 个、',
-    '> 断言数会少 **{{DOC_GUARD_DELTA}}** 条。请以本仓库 `cd tests && node run-unit.js` 的末行为准。',
-    '> E2E 的 `verify20` 在未注册 native messaging 宿主的环境会 SKIP，不计失败；',
-    '> 上面的 20/940 是全环境实跑值。',
-    '',
-  ].join('\n'));
-  console.log('[export-github] 已追加 docs/USER_GUIDE.md 公开导出说明');
-}
-
-function rewriteControlsEnvelope() {
-  const p = path.join(OUT, 'docs', 'CONTROLS_ENVELOPE.md');
-  if (!fs.existsSync(p)) fail('导出目录缺少 docs/CONTROLS_ENVELOPE.md');
-  let text = fs.readFileSync(p, 'utf8');
-  const reps = [
-    ['# 辅助控件通用信封（Phase 2）设计', '# 辅助控件信封（controls）规范'],
-    [
-      '> **本文是设计文档，不是实现记录。** 用户已批准「先做通用 schema，编目陆续到陆续接」，\n' +
-      '> 本文把「通用信封」定到能被现有测试体系验证的粒度；实现等本文被接受后再派。',
-      '> **本文是公开规范，并明确标出当前实现边界。** 控件编目陆续到陆续接，\n' +
-      '> 本文把「通用信封」定到能被现有测试体系验证的粒度；当前实现边界见 §8。',
-    ],
-    ['Phase 2a', '当前实现阶段'],
-    ['Phase 2b', '后续接入阶段'],
-    ['Phase 2', '当前实现'],
-    ['本文设计这条通道。', '本文定义这条通道。'],
-    ['**但我要标出翻它的具体触发条件**', '**需要提前标出改变它的触发条件**'],
-  ];
-  for (const [from, to] of reps) text = text.split(from).join(to);
-  text = text.replace(/当前实现阶段\s+/g, '当前实现阶段')
-    .replace(/后续接入阶段\s+/g, '后续接入阶段');
-  if (/Phase 2|本文是设计文档|被接受后再派/.test(text)) {
-    fail('docs/CONTROLS_ENVELOPE.md 的公开改写不完整');
-  }
-  fs.writeFileSync(p, text);
-  console.log('[export-github] 已改写 docs/CONTROLS_ENVELOPE.md 的内部设计语气');
-}
-
 function fillReadmeBaseline() {
   const targets = ['README.md', 'docs/USER_GUIDE.md'];
   let missing = [];
@@ -447,7 +425,7 @@ function fillReadmeBaseline() {
   if (missing.length) {
     warn('测试基线占位符未填：' + missing.join('；'));
     warn('补法：node tools/export-github.mjs --unit-files=N --unit-assertions=N ' +
-      '--e2e-suites=N --e2e-assertions=N --doc-guard-delta=N');
+      '--e2e-suites=N --e2e-assertions=N');
   } else {
     console.log('[export-github] 测试基线占位符已全部替换：' + supplied.join('；'));
   }
@@ -521,7 +499,6 @@ function writeManifest() {
     name: 'PubKit public export',
     version,
     exportedAt: new Date().toISOString(),
-    withSite: WITH_SITE,
     totals: {
       files: files.length,
       bytes: files.reduce((n, f) => n + f.bytes, 0),
@@ -547,11 +524,13 @@ function main() {
   const releaseRootFiles = copyTree(RELEASE_SRC, '');
   console.log('[export-github] github-release/ → 根：' + releaseRootFiles + ' 个文件');
 
-  // 2) 运行时代码
+  // 2) 运行时代码。公开 skill 只带 skill/pubkit（7 个文件 + lib/shared 2 个），
+  //    mpdesign 的排版 skill 是外部可选上游，不导出。
   console.log('[export-github] plugin/：' + copyTree(path.join(ROOT, 'plugin'), 'plugin') + ' 个文件');
-  console.log('[export-github] skill/：' + copyTree(path.join(ROOT, 'skill'), 'skill') + ' 个文件');
+  const skillCount = copyTree(path.join(ROOT, 'skill'), 'skill',
+    (rel) => rel.startsWith('mp-wechat-layout/'));
+  console.log('[export-github] skill/：' + skillCount + ' 个文件（只含 pubkit）');
   console.log('[export-github] shared/：' + copyTree(path.join(ROOT, 'shared'), 'shared') + ' 个文件');
-  console.log('[export-github] demo/：' + copyTree(path.join(ROOT, 'demo'), 'demo') + ' 个文件');
 
   // 3) agent：只带 native-host.mjs / register.sh / README.md
   let agentCount = 0;
@@ -563,52 +542,50 @@ function main() {
   }
   console.log('[export-github] agent/：' + agentCount + ' 个文件');
 
-  // 4) tests：只带 PubKit 自己的测试。
+  // 4) tests：只带 PubKit 自己的公开测试集。
   //    顶层 tests/e2e-*.mjs 是早鸟支付 / 超管后台 / Netlify 部署那套的测试，
   //    不属于公开的 PubKit 产品面，而且会引用未导出的 后台目录/ 与 部署目录/，
-  //    因此与 certs/*.pem 一起排除。tests/e2e/verify*.js 是 PubKit 的真实 Chrome E2E，保留。
-  //    t_skill_components.js 也排除：它校验的是源仓库内部 README / tests/README /
-  //    USER_GUIDE 三份文档的测试基线计数，公开 README 是重写过的，不适用。
-  //    t_tokens_guard.js 依赖未公开的 内部令牌对照文档（未随公开导出提供），一并排除。
+  //    因此与 certs/*.pem 一起排除。tests/e2e/verify*.js 是 PubKit 的真实 Chrome E2E。
+  //    mpdesign 的 10 个排版单测（依赖外部排版层）与旧入口
+  //    t_skill_push.js 排除；visual-baseline、e2e/public 子目录、非公开 E2E suite
+  //    （依赖排版层的 6 个 + 内部长审计 verify22）也不导出。
   const testsCount = copyTree(path.join(ROOT, 'tests'), 'tests', (rel) => {
     if (rel.startsWith('e2e/certs/') && /\.pem$/i.test(rel)) return true;
     if (/^e2e-[^/]+\.mjs$/.test(rel)) return true;
-    if (rel === 't_skill_components.js') return true;
-    if (rel === 't_tokens_guard.js') return true;
+    if (rel.startsWith('visual-baseline/')) return true;
+    if (rel.startsWith('e2e/public/')) return true;
+    if (rel === 'README.public.md') return true;
+    if (/^e2e\/verify\d+\.js$/.test(rel) &&
+        !PUBLIC_E2E_SUITES.has(path.posix.basename(rel))) return true;
+    if (PUBLIC_TEST_EXCLUDES.has(rel)) return true;
     // run-unit.js / extract.js 的生成物，源仓库 .gitignore 已忽略；导出仓库
     // 只带源码与夹具，避免清单里出现一个 git 不跟踪的中间文件。
     if (rel === '_extracted.js') return true;
     return false;
   });
   console.log('[export-github] tests/：' + testsCount +
-    ' 个文件（不含 node_modules、certs/*.pem、后台/支付 e2e-*.mjs、文档计数/内部设计依赖守卫）');
+    ' 个文件（不含 node_modules、certs/*.pem、mpdesign/visual-baseline、非公开 E2E、后台/支付 e2e-*.mjs）');
 
-  // 在导出的 tests/README 末尾说明两处差异，避免读者拿源仓库基线对不上。
-  const testsReadme = path.join(OUT, 'tests', 'README.md');
-  if (fs.existsSync(testsReadme)) {
-    fs.appendFileSync(testsReadme, [
-      '',
-      '---',
-      '',
-      '> **公开导出说明**：本目录不包含 `t_skill_components.js` 与 `t_tokens_guard.js`。',
-      '> 前者校验源仓库内部三份文档的测试基线计数，后者依赖未公开的令牌对照设计文档；',
-      '> 两者都依赖公开导出里不存在的 README 结构或内部文档。组件行为本身由其余',
-      '> `t_*.js` 与真实 Chrome E2E 覆盖。上文的「72 文件」与断言总数是源仓库全量基线',
-      '> （会随源仓库更新），公开导出的实际数字以 `node run-unit.js` 末行为准。',
-      '',
-    ].join('\n'));
-  }
+  // 4b) 公开 overlay：4 个夹具版 verify 覆盖同名文件，suites.json 覆盖源数组；
+  //     再补 tests/fixtures/ 与 README.public.md。e2e/public/ 子目录本身不导出。
+  const overlayCount = copyTree(path.join(ROOT, 'tests', 'e2e', 'public'), 'tests/e2e');
+  console.log('[export-github] tests/e2e overlay：' + overlayCount + ' 个文件');
+  const fixturesCount = copyTree(path.join(ROOT, 'tests', 'fixtures'), 'tests/fixtures');
+  console.log('[export-github] tests/fixtures：' + fixturesCount + ' 个冻结夹具');
+  copyOne(path.join(ROOT, 'tests', 'README.public.md'), 'tests/README.md');
+  console.log('[export-github] tests/README.md：使用 README.public.md');
 
-  // 5) docs：只收公开白名单
+  // 5) docs：只收公开白名单；docs/public/<name> 存在时优先用公开变体。
   let docsCount = 0;
   for (const name of PUBLIC_DOCS) {
-    const abs = path.join(ROOT, 'docs', name);
+    const publicVariant = path.join(ROOT, 'docs', 'public', name);
+    const sourceDoc = path.join(ROOT, 'docs', name);
+    const abs = fs.existsSync(publicVariant) ? publicVariant : sourceDoc;
     if (!fs.existsSync(abs)) fail('docs/ 里找不到公开文档 ' + name);
     copyOne(abs, 'docs/' + name);
     docsCount++;
   }
-  console.log('[export-github] docs/：' + docsCount + ' 个公开文档');
-  appendUserGuideNote();
+  console.log('[export-github] docs/：' + docsCount + ' 个公开文档（优先 docs/public 变体）');
 
   // 6) 构建脚本
   let toolsCount = 0;
@@ -620,25 +597,8 @@ function main() {
   }
   console.log('[export-github] tools/：' + toolsCount + ' 个文件');
 
-  // 7) 可选站点
-  if (WITH_SITE) {
-    const landingCount = copyTree(path.join(ROOT, 'landing'), 'landing', (rel) => {
-      if (rel.startsWith('shots/')) return true;
-      if (rel === 'assets/data-uris.json') return true;
-      if (/^posters\/assets\/qr-.+\.png$/i.test(rel)) return true;
-      if (/^posters\/out[^/]*\//.test(rel)) return true;
-      return false;
-    });
-    console.log('[export-github] landing/：' + landingCount + ' 个文件（已过滤二维码 / 截图 / out* / data-uris）');
-    copyOne(path.join(ROOT, 'scripts', 'build-site.mjs'), 'scripts/build-site.mjs');
-    console.log('[export-github] scripts/build-site.mjs：1 个文件');
-    console.log('[export-github] 注意：build-site.mjs 仍引用未导出的 后台目录/；--with-site 只铺站点源码，不等于可直接跑 Netlify 构建');
-  }
-
-  // 8) 自检
-  sanitizeKnownLinks();
+  // 7) 自检
   sanitizeInternalReferences();
-  rewriteControlsEnvelope();
   fillReadmeBaseline();
   scanForbiddenPaths();
   scanSecrets();

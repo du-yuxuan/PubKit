@@ -1,16 +1,13 @@
 {
-  "description": "公开导出与 --public 完整包共用的 docs 白名单。只收面向使用者的规范 / 协议 / 平台调研；内部计划、设计稿、发布清单、审计与真机验证记录不导出。",
+  "description": "公开导出与 --public 完整包共用的 docs 白名单。只收面向使用者的规范 / 协议 / 平台调研；内部计划、设计稿、发布清单、审计与真机验证记录不导出。若 docs/public/<name> 存在，导出脚本优先使用公开变体。",
   "files": [
     "USER_GUIDE.md",
     "PUBKIT_PROTOCOL.md",
     "INTEGRATION.md",
-    "WECHAT_LIMITS.md",
     "WECHAT_DOM_ANALYSIS.md",
     "XHS_DOM_ANALYSIS.md",
     "X_DOM_ANALYSIS.md",
     "CONTROLS_ENVELOPE.md",
-    "COMPONENT_SPEC.md",
-    "PUBLISH_CHECK.md",
     "REAL_DOM_PROBE.md",
     "DOM_ANALYSIS.md",
     "BILIBILI_DOM_ANALYSIS.md"

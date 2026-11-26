@@ -3,7 +3,7 @@
 > **历史技术记录，非当前设计。** 调研于 2026-08-20，下文的选择器与结构是当时的观察结果；
 > 插件当前依赖的选择器以 `plugin/content/content.js` 的 `findEditor` / `findTitleEl` 为准，
 > 微信改版后本文不会自动同步。注入方式的选择依据（**为何优先官方 JSAPI**）
-> 见本文 §四；插件职责边界见 [`WECHAT_LIMITS.md`](WECHAT_LIMITS.md) §七。
+> 见本文 §四；插件职责边界见外部排版产物（例如 mpdesign）的边界记录 §七。
 
 > 调研时间：2026-08-20
 > 工具：ego-browser（ego lite 浏览器）
@@ -317,7 +317,7 @@ function setTitle(title) {
 ## 九点五、真实后台实测补充（2026-10-20）
 
 以下三条**只有连真实登录态的后台才会暴露**，假编辑器（本地 HTTPS 桩页）测不出来。
-它们由 `tools/real-mp-verify.js` 首次跑通时发现，都已修复并有断言守着。
+它们由一次真实登录态的后台验收首次跑通时发现，都已修复并有断言守着。
 
 ### 1. 正文区不是「第一个 `.ProseMirror`」
 
@@ -389,7 +389,7 @@ function setTitle(title) {
 > 里 foreignObject 的 HTML **子元素**（`<p>`/`<span leaf="">`）会被整个丢弃，
 > 只剩 section 自身背景色（真机反馈「翻牌卡片没有字」「三条带子前面没有文字」）。
 > 所以 viewBox 组件的文字现在一律走原生 SVG `<text>`，完整结论与三轮定位过程见
-> [`WECHAT_LIMITS.md`](WECHAT_LIMITS.md) §3.6。无 viewBox 的 reveal 家族不受影响。
+> 外部排版产物（例如 mpdesign）的边界记录 §3.6。无 viewBox 的 reveal 家族不受影响。
 
 ### 5.1 ⚠️ 注入路径决定 SVG 的生死（2026-10-28 实测，本项目最贵的一条）
 
@@ -449,7 +449,7 @@ function setTitle(title) {
 >
 > **教训**：真机异常先问「是我们的代码做了什么」，再问「平台不支持什么」。
 >
-> 详见 [`WECHAT_LIMITS.md`](WECHAT_LIMITS.md) §3.4。
+> 详见外部排版产物（例如 mpdesign）的边界记录 §3.4。
 
 ---
 

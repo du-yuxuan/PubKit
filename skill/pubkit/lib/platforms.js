@@ -4,8 +4,8 @@
 //   · 插件那份是 service worker 的 `importScripts` 脚本，它的顶层 `const` 进的是
 //     worker 全局作用域，node 侧 require 得到的是**另一份** module.exports 副本；
 //     两边各跑各的 → 平台表会漂移（表现是「CLI 说支持 X、插件说不支持」）。
-//   · Skill 是给 Agent 用的**独立** skill：它可能被单独安装（连同
-//     mp-wechat-layout），不应该拖着整个 plugin/ 目录走。
+//   · Skill 是给 Agent 用的**独立** skill：它可能被单独安装，不应该拖着整个
+//     plugin/ 目录走。
 //   · 所以这里带一份只读镜像，并用 `tests/t_pubkit_skill.js` 的跨文件断言把它与
 //     插件那份**逐条锁死**：改一边不改另一边，单测立刻红。
 //

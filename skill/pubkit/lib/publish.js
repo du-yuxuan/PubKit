@@ -1,11 +1,13 @@
 // 稿件组装：把一份 HTML（或一份 spec）变成 **spool v2 稿件**。
 //
-// 为什么复用 mp-wechat-layout 的 push.js 而不是自己写一份：
+// 为什么用本 skill 内的 shared/push.js 而不是另写一份：
 //   · spool v2 的字段、图片落盘（dataURL → <spool>/assets/<id>/<n>.<ext>）、
 //     正文边界（<!--pv-body-->）、原子写（.tmp → rename）全都在
-//     `skill/mp-wechat-layout/lib/push.js` 里，那是**唯一一份**实现；
+//     `skill/pubkit/lib/shared/push.js` 里，那是 PubKit 的**唯一一份**实现
+//     （与 mpdesign 的 外部排版层/lib/push.js 同源，合并后手动同步）；
 //   · 本 skill（PubKit 发布编排）**不重复实现排版，也不重复实现 spool 写入**：
-//     它只做「按平台把元数据（platform/title/cover/tags/images）组装成 payload」。
+//     它只做「按平台把元数据（platform/title/cover/tags/images）组装成 payload」；
+//   · PubKit 自包含：不 require 任何外部 skill / 目录；mpdesign 是可选上游。
 //
 // 于是这里的做法是：**用 push.js 做图片/资产/正文处理，再按平台覆盖元数据字段**。
 // 字段序与 docs/PUBKIT_PROTOCOL.md 第二节逐字一致。
@@ -19,9 +21,9 @@
 
 const path = require('path');
 
-// 复用既有实现（相对 require，不复制粘贴）。
-const P = require('../../mp-wechat-layout/lib/push.js');
-const B = require('../../mp-wechat-layout/lib/browsers.js');
+// 复用本 skill 的共享实现（相对 require，不复制粘贴）。
+const P = require('./shared/push.js');
+const B = require('./shared/browsers.js');
 const PL = require('./platforms.js');
 
 // v2 payload 的固定值（与 push.js 一致）。

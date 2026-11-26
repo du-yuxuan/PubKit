@@ -743,7 +743,7 @@ const EDITOR_TAB = { id: 7, url: 'https://mp.weixin.qq.com/cgi-bin/appmsg?t=medi
   // ── 11b. background-image:url() 归一（C1：skill SVG 组件图的用图方式）──
   //
   // skill 生成的图片有的走 <img>、有的走 <rect> + background-image（content.js
-  // classifyImages 同款扫描，见 docs/WECHAT_LIMITS.md §3.5）。旧 SW 的
+  // classifyImages 同款扫描，见 mpdesign 的微信排版边界文档 §3.5）。旧 SW 的
   // replaceImgSrc / removeImgWithSrc 只认 <img>：push.js 把 background 的 dataURL
   // 改写成本地路径、记进 payload.images，SW 归一时确实会去 fetch 它，但取到的
   // dataURL 回填不进非 <img> 标签，html 里残留 url(本地路径)——content 分类为

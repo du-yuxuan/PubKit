@@ -13,7 +13,7 @@
 
 报告中请尽量包含：
 
-- 受影响的组件：浏览器扩展 / native messaging 宿主 / 两个 Skill 中的哪一个；
+- 受影响的组件：浏览器扩展 / native messaging 宿主 / 发布编排 Skill（pubkit）中的哪一个；
 - PubKit 版本（popup 或 `plugin/manifest.json` 里的版本号）与浏览器版本；
 - 复现步骤或最小复现样本；
 - 影响说明：能读到什么、能改什么、是否需要用户交互或白名单授权；
@@ -31,8 +31,10 @@
 
 - `plugin/`：Chrome MV3 扩展（service worker、content scripts、popup、bridge）；
 - `agent/`：native messaging 宿主与注册脚本；
-- `skill/`：两个 Agent Skill 的 CLI、渲染、校验与 spool 写入逻辑；
+- `skill/pubkit/`：Agent 侧发布编排 Skill 的 CLI、协议实现与 spool 写入逻辑；
 - 扩展的对外投递入口（`externally_connectable` / `pubkit:deliver`）及其白名单模型。
+
+外部排版产品 mpdesign（原 mp-wechat-layout）及其预览页不在本仓库的维护范围内；相关问题请到该项目自己的仓库报告。
 
 以下通常不属于安全漏洞，但仍欢迎提普通 issue：
 
@@ -42,7 +44,7 @@
 
 ## 红线
 
-**PubKit 绝不代发。** 插件不会点「发表 / 发布 / 群发 / Post」。公众号「保存为草稿」只对 Skill 预览页浮动按钮那个入口成立，且只点保存类按钮。
+**PubKit 绝不代发。** 插件不会点「发表 / 发布 / 群发 / Post」。公众号「保存为草稿」只对兼容预览页（例如 mpdesign）浮动按钮那个入口成立，且只点保存类按钮。
 
 如果你发现任何能让扩展、宿主、Skill 或第三方网页**代替用户点击发布类按钮**的路径，请按安全漏洞私密报告。这条红线比功能可用性优先。
 

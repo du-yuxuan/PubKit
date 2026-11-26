@@ -20,9 +20,15 @@ const os = require("os");
 const H = require("./lib/fresh-editor.js");
 
 const EXT = path.join(__dirname, "..", "..", "plugin");
-const SKILL = path.join(__dirname, "..", "..", "skill", "mp-wechat-layout");
+const FIXTURES = path.join(__dirname, "..", "fixtures");
 const CERT_DIR = path.join(__dirname, "certs");
 const HOST = "mp.weixin.qq.com";
+
+// 公开导出不带排版渲染层。正文夹具由 mpdesign 渲染层一次性生成后冻结，
+// 见 tests/fixtures/article-body.html 的文件头。
+function articleBody() {
+  return fs.readFileSync(path.join(FIXTURES, "article-body.html"), "utf8");
+}
 
 let pass = 0, fail = 0;
 function check(name, cond, extra) {
@@ -74,16 +80,8 @@ function editorHtml() {
 }
 
 async function main() {
-  // ── 用真实 skill 渲染一份产物（storage 兜底组要用它的正文）──
-  const R = require(path.join(SKILL, "lib", "render.js"));
-  const rendered = R.render({
-    title: "内嵌验收",
-    blocks: [{
-      type: "drag-carousel",
-      images: [{ src: "https://mmbiz.qpic.cn/a/640" }, { src: "https://mmbiz.qpic.cn/b/640" }],
-      height: 300
-    }]
-  });
+  // ── 冻结夹具里的正文（storage 兜底组要用它）──
+  const rendered = { payload: { html: articleBody() } };
 
   // ── 本地 HTTPS 假编辑器 ──
   const srv = https.createServer({

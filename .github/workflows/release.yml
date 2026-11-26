@@ -32,8 +32,15 @@ jobs:
       - name: Install test dependencies
         run: cd tests && npm ci
 
-      - name: Build extension and skill archives
+      - name: Build extension and skill archive
         run: node tools/build-release.mjs --no-site
+
+      - name: Assert single skill archive
+        run: |
+          if ls release/mp-wechat-layout-skill-*.zip >/dev/null 2>&1; then
+            echo "unexpected layout skill archive; public release only ships pubkit" >&2
+            exit 1
+          fi
 
       - name: Build complete bundle
         run: node tools/build-bundle.mjs --public

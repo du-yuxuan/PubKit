@@ -34,7 +34,7 @@ const fs = require('fs');
 const H = require('./lib/fresh-editor.js');
 
 const EXT = path.join(__dirname, '..', '..', 'plugin');
-const SKILL = path.join(__dirname, '..', '..', 'skill', 'mp-wechat-layout');
+const FIXTURES = path.join(__dirname, '..', 'fixtures');
 const CERT_DIR = path.join(__dirname, 'certs');
 const HOST = 'mp.weixin.qq.com';
 const TOKEN = 'verify21token0001';
@@ -44,20 +44,14 @@ const ORDINARY_MARKER = 'verify21-ordinary-page';
 // 普通导入（槽里没有 saveDraft）用的正文标记。
 const PLAIN_MARKER = 'verify21-plain-no-save-draft';
 
-// 真实渲染层：预览页骨架必须与 skill 产物完全一致（#pv-preview /
-// #pv-zoom / #pv-zoom-inner / <!--pv-body--> 标记 / .pv-header h1）。
+// 预览页骨架夹具：由 mpdesign 渲染层的 renderPage 一次性生成后冻结
+// （#pv-preview / #pv-zoom / #pv-zoom-inner / <!--pv-body--> 标记 /
+// .pv-header h1 / 平台 meta 与标题后缀），见 tests/fixtures/preview-wechat.html。
 // 手抄一份骨架会让测试验的是「我以为的产物」，不是用户真正拿到的产物。
-const R = require(path.join(SKILL, 'lib', 'render.js'));
-
 function previewHtml() {
-  const body = '<section data-block="1"><p>' + BODY_MARKER + '</p>'
-    + '<h2>正文小标题</h2></section>';
-  return R.renderPage(
-    PREVIEW_TITLE,
-    body,
-    { meta: { components: ['raw-html'], svgCount: 0, imageCount: 0, styleBytes: 0 } },
-    { errors: [], warnings: [], stats: {} }
-  );
+  return fs.readFileSync(path.join(FIXTURES, 'preview-wechat.html'), 'utf8')
+    .split('__PV_TITLE__').join(PREVIEW_TITLE)
+    .split('__PV_BODY_MARKER__').join(BODY_MARKER);
 }
 
 // 普通网页：没有任何 pv-* 结构。

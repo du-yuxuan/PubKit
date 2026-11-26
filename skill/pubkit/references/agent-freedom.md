@@ -1,9 +1,8 @@
 # Agent 自由度 —— 四层可调空间（pubkit 侧）
 
 > 面向调 **pubkit** skill 的 Agent：**什么能改、改到什么程度、哪些绝对不能碰**。
-> 排版层的自由度（theme / preset / style / raw）在
-> [`../mp-wechat-layout/references/agent-freedom.md`](../../mp-wechat-layout/references/agent-freedom.md)，
-> 本文只讲**投递层**。
+> 排版层的自由度（theme / preset / style / raw）属于外部可选上游（MpDesign /
+> `mp-wechat-layout`），不在本仓库；本文只讲**投递层**。
 
 投递这件事有四层自由度，从粗到细：
 
@@ -114,7 +113,7 @@ X **没有独立标题字段**（平台表 `titleLimit = 0`）：
   `confirm` 是预览卡上的显式勾选，两者都不进 payload（`docs/CONTROLS_ENVELOPE.md`
   §2.2 / §4.2）。多一个字段就是退出码 1。
 - **`raw` 不是免检舱**：正文里塞了什么，由插件规则引擎与微信白名单检查负责；
-  排版能做的（SVG 交互、图册、折叠段落）交给 `mp-wechat-layout`，
+  排版能做的（SVG 交互、图册、折叠段落）交给外部排版上游，
   本 skill 不重复实现。
 
 ---
@@ -173,7 +172,7 @@ node skill/pubkit/cli.js publish out/article.html --platform xhs \
 ## 一条链，四层各管一段
 
 ```
-排版层（mp-wechat-layout）→ 投递层（pubkit）→ 注入层（浏览器插件）
+排版层（外部可选上游，例如 MpDesign）→ 投递层（pubkit）→ 注入层（浏览器插件）
   theme/preset/style/raw      platform/title/tags      只填不发，发布由用户点
                              --set/--confirm-risky
 ```
@@ -182,7 +181,7 @@ node skill/pubkit/cli.js publish out/article.html --platform xhs \
 
 | 想做的事 | 该找谁 |
 | --- | --- |
-| 给文章加交互效果 | `mp-wechat-layout`（排版 spec） |
+| 给文章加交互效果 | 外部排版上游（例如 MpDesign 的排版 spec） |
 | 换目标平台 / 定向浏览器 / 查 spool | **本 skill** |
 | 配发布页上那一排控件（定时 / 评论权限 / 公开可见） | **本 skill**（`--set`，RISKY 的另给 `--confirm-risky`） |
 | 点「发布」 | **用户自己**（插件不代点） |
@@ -216,7 +215,7 @@ node skill/pubkit/cli.js publish out/article.html --platform xhs \
 
 ## 相关文档
 
-- 排版层自由度 → [`../mp-wechat-layout/references/agent-freedom.md`](../../mp-wechat-layout/references/agent-freedom.md)
+- 排版层自由度 → 外部可选上游（MpDesign / `mp-wechat-layout`），不在本仓库
 - 投递协议（字段 / 文件名 / 原子写） → [`../../docs/PUBKIT_PROTOCOL.md`](../../../docs/PUBKIT_PROTOCOL.md)
 - 平台契约（唯一事实源） → `plugin/background/platform-adapters.js`
 - 手动验收清单 → [`../../docs/USER_GUIDE.md`](../../../docs/USER_GUIDE.md)

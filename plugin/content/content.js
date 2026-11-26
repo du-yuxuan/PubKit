@@ -952,7 +952,7 @@ function classifyImages(html) {
   //   ② style 里的 background-image:url(…) —— SVG 图形上的背景图
   //
   // ② 是必需的：微信把 <foreignObject> 里的 HTML 提到 SVG 图层之外按正文流渲染
-  // （docs/WECHAT_LIMITS.md §3.5），而 SVG <image href> 又因 href 被禁不可用，
+  // （mpdesign 的微信排版边界文档 §3.5），而 SVG <image href> 又因 href 被禁不可用，
   // 所以 skill 生成的图片一律走 <rect> + background-image。
   //
   // 早先只扫 <img>，于是这些背景图**从不被上传、也不被替换成 CDN 地址**——

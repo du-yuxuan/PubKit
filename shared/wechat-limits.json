@@ -212,7 +212,7 @@
   },
   "limits": {
     "styleBudgetChars": 50000,
-    "why": "微信对单篇图文的样式量有上限，工程上约定内联 style 总字节不超过 50000（docs/WECHAT_LIMITS.md）。"
+    "why": "微信对单篇图文的样式量有上限，工程上约定内联 style 总字节不超过 50000（排版边界见 mpdesign 的微信排版边界文档）。"
   },
   "publishLimits": {
     "_note": "发布层检查（skill/lib/check.js）的阈值。这里每一项都是**工程约定值**，调研资料里找不到微信官方出处，不是「微信规定」，需人工确认后再当硬指标用。",

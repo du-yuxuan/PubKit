@@ -25,7 +25,7 @@ const fs = require('fs');
 const H = require('./lib/fresh-editor.js');
 
 const EXT = path.join(__dirname, '..', '..', 'plugin');
-const SKILL = path.join(__dirname, '..', '..', 'skill', 'mp-wechat-layout');
+const FIXTURES = path.join(__dirname, '..', 'fixtures');
 const CERT_DIR = path.join(__dirname, 'certs');
 const HOST = 'mp.weixin.qq.com';
 const XHS_HOST = 'creator.xiaohongshu.com';
@@ -34,18 +34,13 @@ const TOKEN = 'verify24-test-token';
 const PREVIEW_TITLE = 'verify24 预览标题';
 const BODY_MARKER = 'verify24-body-marker';
 
-// 真实渲染层：预览页骨架必须与 skill 产物完全一致（与 verify21 同款理由）。
-const R = require(path.join(SKILL, 'lib', 'render.js'));
-
+// 预览页骨架夹具：由 mpdesign 渲染层的 renderPage 一次性生成后冻结
+// （与 verify21 同款理由）。这里用小红书变体，顺带覆盖平台 meta 与标题后缀；
+// 微信 / X 两个变体在 tests/fixtures/ 一并提供。
 function previewHtml() {
-  const body = '<section data-block="1"><p>' + BODY_MARKER + '</p>'
-    + '<h2>正文小标题</h2></section>';
-  return R.renderPage(
-    PREVIEW_TITLE,
-    body,
-    { meta: { components: ['raw-html'], svgCount: 0, imageCount: 0, styleBytes: 0 } },
-    { errors: [], warnings: [], stats: {} }
-  );
+  return fs.readFileSync(path.join(FIXTURES, 'preview-xhs.html'), 'utf8')
+    .split('__PV_TITLE__').join(PREVIEW_TITLE)
+    .split('__PV_BODY_MARKER__').join(BODY_MARKER);
 }
 
 // 假发布页：小红书 / X 的落地页。页面上放一个标记，用来确认「开的确实是

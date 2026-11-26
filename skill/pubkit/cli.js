@@ -11,9 +11,13 @@
 //   node cli.js doctor [--spool-dir DIR] [--json]
 //
 // 分工（**不重复实现排版**）：
-//   · 排版（公众号秀米级 SVG 交互）= skill/mp-wechat-layout（本 skill 不碰）
-//   · 投递（组装 spool v2 稿件）    = 本 skill
+//   · 排版 = 外部可选上游（例如 mpdesign，原 mp-wechat-layout）。本 skill
+//     不生成排版，只接受任意**自包含 HTML**（正文可被 <!--pv-body--> 圈住，
+//     <head> 可带 <meta name="pubkit-platform"> 声明目标平台）
+//   · 投递（组装 spool v2 稿件）    = 本 skill；公开入口 publish / status / doctor
 //   · 注入（打开发布页并填好正文）  = 浏览器插件
+//
+// push 是内部共享实现（lib/shared/push.js），不是对外子命令——对外只用 publish。
 //
 // 退出码：
 //   0 成功；1 用法/文件错误（含平台不支持、浏览器 id 不认识、控件 id 不认识、
@@ -29,9 +33,10 @@ const path = require('path');
 const PUB = require('./lib/publish.js');
 const PL = require('./lib/platforms.js');
 const SP = require('./lib/spool.js');
-// 产物页的平台声明（<meta name="pubkit-platform">）只有一份解析实现，在旧排版
-// 技能那边——复用，不在这里抄第二份（抄了就会出现「CLI 认得、publish 不认」）。
-const P = require('../mp-wechat-layout/lib/push.js');
+// 产物页的平台声明（<meta name="pubkit-platform">）与 spool 写入只有一份实现，
+// 在本 skill 的 lib/shared/push.js——PubKit 自包含，不 require 排版技能。
+// （push 是内部共享实现；公开入口是 publish。）
+const P = require('./lib/shared/push.js');
 
 // 需要取值的旗标缺值时不能静默用默认值——`--platform` 缺值若默默当成 wechat，
 // 稿件会被投到错误的平台，而用户以为他指定过了。
@@ -570,7 +575,7 @@ function cmdDoctor(args) {
 
 function usage() {
   console.log([
-    'PubKit CLI —— 发布编排（排版交给 mp-wechat-layout，注入交给浏览器插件）',
+    'PubKit CLI —— 发布编排（不生成排版，接受任意自包含 HTML；注入交给浏览器插件）',
     '',
     '  node cli.js publish <file.html> --platform wechat|xhs|x [--title T] [--tags a,b]',
     '                      [--cover <path|url>] [--spool-dir DIR] [--browser <id>]',

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-/* 产出 G7 可发布件：扩展 zip / 两个 Skill zip / 站点包 / RELEASE_MANIFEST.json。
+/* 产出可发布件：扩展 + 一个 Skill zip / 站点包 / RELEASE_MANIFEST.json。
  *
  * 用法：node tools/build-release.mjs [--no-verify] [--no-site]
  *   默认会对每个 zip 做「解包回读」校验（见下）；--no-verify 只在没有可用
  *   解压工具的机器上兜底，正常发布流程不要关。
- *   --no-site 跳过 scripts/build-site.mjs 与 site/ 复制，仍然打三个 zip +
+ *   --no-site 跳过 scripts/build-site.mjs 与 site/ 复制，仍然打两个 zip +
  *   RELEASE_MANIFEST.json；用于公开源码仓库这种不带站点部署面的发布。
  *   默认行为（不带 --no-site）保持不变。
  *
@@ -19,7 +19,7 @@
  *   · Compress-Archive 只有 Windows 有。这个仓库之前在 macOS 上开发，构建
  *     脚本不能把「在哪台机器上打包」变成隐含前提；
  *   · zip 的 store/deflate 子集很小（本地头 + 中央目录 + EOCD），用 Node 的
- *     zlib.deflateRawSync 就够。没有 Zip64：四个产物的体积离 4GB 差着几个
+ *     zlib.deflateRawSync 就够。没有 Zip64：两个 zip 的体积离 4GB 差着几个
  *     数量级，真超了脚本会明确报错，而不是写出一个坏包。
  *
  * 为什么 zip 里的时间戳固定为 1980-01-01：
@@ -64,7 +64,6 @@ const PUBLIC = path.join(ROOT, 'public');
 const SRC = {
   extension: path.join(ROOT, 'plugin'),
   pubkitSkill: path.join(ROOT, 'skill', 'pubkit'),
-  layoutSkill: path.join(ROOT, 'skill', 'mp-wechat-layout'),
 };
 
 const VERIFY = !process.argv.includes('--no-verify');
@@ -81,7 +80,7 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', '.build', '.cache']);
 const SKIP_FILES = new Set(['.DS_Store', 'Thumbs.db', '.env']);
 const SKIP_FILE_RE = /\.(log|tmp|swp)$/i;
 // 路径级：本机宿主目录/ 是按本机生成的宿主注册产物（见文件头）。
-// 当前四个产物都不打 agent/，这条是给「以后把 agent/ 加进来源」留的闸。
+// 当前产物都不打 agent/，这条是给「以后把 agent/ 加进来源」留的闸。
 const SKIP_PATHS = new Set(['本机宿主目录']);
 
 function collectFiles(srcDir) {
@@ -392,7 +391,6 @@ function main() {
   // chrome://extensions →「加载已解压的扩展程序」选解压目录就能用。
   artifacts.push(addZip('pubkit-extension-' + version + '.zip', SRC.extension, 'manifest.json'));
   artifacts.push(addZip('pubkit-skill-' + version + '.zip', SRC.pubkitSkill, 'SKILL.md'));
-  artifacts.push(addZip('mp-wechat-layout-skill-' + version + '.zip', SRC.layoutSkill, 'SKILL.md'));
 
   // 站点包：目录而不是 zip（Netlify 直接吃目录；zip 反而多一步解压）。
   // --no-site 时不构建也不复制，清单里明确记一笔，避免读者以为站点包被漏掉。

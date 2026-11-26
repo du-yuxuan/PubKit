@@ -8,7 +8,7 @@
 > - 账号：**本轮没有账号数据**——见下方 ⚠️ 状态块
 > - 真相源：`plugin/content/content.js`（编辑器守卫 / 注入 / 自动存草稿）、
 >   `plugin/background/platform-adapters.js`（`WECHAT_EDITOR_URL_BASE` / `PLATFORM_TABLE`）
-> - **真机核对工具**：`本机探针目录（原始输出未随仓库提供）/wechat-aux-probe.mjs`（已写好并做过合成 DOM 冒烟测试，**尚未在真机跑过**）
+> - **真机核对工具**：本机探针脚本（未随公开仓库提供；已写好并做过合成 DOM 冒烟测试，**尚未在真机跑过**）
 > - 本次原始工件：同目录 `wechat-aux-01.txt` ~ `wechat-aux-03.txt`（登录态排查）、`wechat-aux-smoke.txt`（冒烟测试）
 >
 > ## ⚠️ 本轮状态：真机数据为零，编辑器页**没有打开**
@@ -78,7 +78,7 @@ SPA 与就绪时机（`docs/DOM_ANALYSIS.md` §九点六，2026-10 真机）：�
 | 「保存为草稿」黑名单 = `['发表','群发','预览','发布','上线','提交','发送']`（**子串命中即淘汰**） | `content.js:5737` | 代码事实 |
 | 点完「保存为草稿」**没有可靠的完成信号**（不弹 toast、不跳转、按钮不一定置灰） | `content.js:5718-5728` / `PUBKIT_PROTOCOL.md` §八·1 | **真机已验证** |
 | 已发布文章页 `/s/xxx` 的正文容器**也叫 `.rich_media_content`**，但没有任何真实可编辑元素 | `docs/DOM_ANALYSIS.md` §九点六 | **真机已验证** |
-| 摘要 / 封面 / 合集 / 原创 / 赞赏 / 留言 / 原文链接 / 话题标签 / 发布形式 **都没有任何真机记录** | 全仓库 grep：`docs/DOM_ANALYSIS.md` §七 明写「未调研」；`WECHAT_LIMITS.md` 只讲排版边界 | **真机待验**（本文 §四 的全部内容） |
+| 摘要 / 封面 / 合集 / 原创 / 赞赏 / 留言 / 原文链接 / 话题标签 / 发布形式 **都没有任何真机记录** | 全仓库 grep：`docs/DOM_ANALYSIS.md` §七 明写「未调研」；外部排版产物（例如 mpdesign）的边界记录只讲排版边界 | **真机待验**（本文 §四 的全部内容） |
 
 ---
 
@@ -208,7 +208,7 @@ grep 不到「摘要 / 封面 / 作者」这些词），说明这些字段在当
 1. 用户在 ego 浏览器里登录公众号后台（**扫码或账号密码由用户自己完成，插件与探针都不参与**）。
 2. 跑：
    ```bash
-   ego-browser nodejs < 本机探针目录（原始输出未随仓库提供）/wechat-aux-probe.mjs
+   ego-browser nodejs < 本机探针脚本（未随公开仓库提供）
    ```
    不需要 token（已登录时微信自己重定向补上）。产出
    `wechat-aux-catalog.txt`（完整编目 JSON）+ `wechat-aux-catalog.png`（整页截图留证）。

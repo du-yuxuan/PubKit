@@ -1,6 +1,10 @@
-// 三方白名单一致性回归：shared/wechat-limits.json ↔ content.js 常量 ↔ skill/lib/limits.js。
+// 两方白名单一致性回归：shared/wechat-limits.json ↔ content.js 常量。
 // 仅「读」content.js（绝对不修改），用正则抽取 SVG_BANNED_ATTRS / SVG_BANNED_ELEMENTS 常量。
 // 任一集合漂移都让测试明确报出差异明细。
+//
+// 以前还有第三条腿（外部排版层/lib/limits.js）。PubKit 公开仓库
+// 不再携带 mp-wechat-layout（mpdesign 是外部可选上游），所以那条腿删掉；
+// JSON 是真相源，content.js 是唯一消费方。
 const H = require('./harness.js');
 const fs = require('fs');
 const path = require('path');
@@ -8,7 +12,6 @@ const path = require('path');
 const REPO = path.join(__dirname, '..');
 const limitsPath = path.join(REPO, 'shared', 'wechat-limits.json');
 const contentPath = path.join(REPO, 'plugin', 'content', 'content.js');
-const skillLimits = require(path.join(REPO, 'skill', 'mp-wechat-layout', 'lib', 'limits.js'));
 
 // 1) 真相源 JSON
 const json = JSON.parse(fs.readFileSync(limitsPath, 'utf8'));
@@ -28,10 +31,6 @@ function extractArray(name) {
 const contentBannedAttrs = extractArray('SVG_BANNED_ATTRS');
 const contentBannedElements = extractArray('SVG_BANNED_ELEMENTS');
 
-// 3) skill limits.js 导出的展平集合
-const skillBannedAttrs = skillLimits.BANNED_ATTR_NAMES.slice().sort();
-const skillBannedElements = skillLimits.BANNED_ELEMENT_TAGS.slice().sort();
-
 function diff(a, b) {
   const sa = new Set(a), sb = new Set(b);
   const onlyA = a.filter(x => !sb.has(x));
@@ -46,17 +45,15 @@ function checkSet(label, expected, actual) {
     H.check(label, true, true);
   } else {
     console.log('  FAIL ' + label);
-    if (d.onlyA.length) console.log('    content.js/JSON 有但 limits.js 缺: ' + JSON.stringify(d.onlyA));
-    if (d.onlyB.length) console.log('    limits.js 有但 content.js/JSON 缺: ' + JSON.stringify(d.onlyB));
+    if (d.onlyA.length) console.log('    期望集有但实际集缺: ' + JSON.stringify(d.onlyA));
+    if (d.onlyB.length) console.log('    实际集有但期望集缺: ' + JSON.stringify(d.onlyB));
     H.check(label, false, true); // 强制失败并保留明细
   }
 }
 
-// JSON 是真相源，另两方应以它为基准对齐。
+// JSON 是真相源，content.js 应以它为基准对齐。
 checkSet('bannedAttrs: JSON == content.js', jsonBannedAttrs, contentBannedAttrs);
-checkSet('bannedAttrs: JSON == skill limits.js', jsonBannedAttrs, skillBannedAttrs);
 checkSet('bannedElements: JSON == content.js', jsonBannedElements, contentBannedElements);
-checkSet('bannedElements: JSON == skill limits.js', jsonBannedElements, skillBannedElements);
 
 // 结构性健全性：JSON 关键字段齐全
 H.checkTrue('JSON 含 smilAnimatable', !!json.smilAnimatable && !!json.smilAnimatable.animate);

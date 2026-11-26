@@ -7,7 +7,7 @@
 | --- | --- | --- |
 | `extension/` | 浏览器扩展（Chrome MV3）。负责打开发布页，把标题 / 正文 / 图片 / 话题填进去，然后**停手**。 | 要装 |
 | `agent/` | native messaging 宿主（`native-host.mjs`）+ 注册脚本（`register.sh`）。让命令行 / Skill 能把稿件投递给扩展。 | 用 Skill / CLI 才装 |
-| `skill/` | Agent 侧两个 Skill：`pubkit`（发布编排）与 `mp-wechat-layout`（公众号 SVG 交互排版）。 | 用 Agent 才装 |
+| `skill/` | Agent 侧 Skill：`pubkit`（发布编排）。 | 用 Agent 才装 |
 | `docs/` | 协议、对外接口、各平台 DOM 分析等文档。 | 按需读 |
 
 > **只填不发**：三个平台的「发布」按钮都由你自己在发布页上点，本工具一次都不会替你点。
@@ -67,16 +67,14 @@ bash agent/register.sh --extension-id <上一步记住的 32 位扩展 ID>
 
 ## 三、安装 Skill（用 Agent 才需要）
 
-把两个 Skill **并排**放进你的 Skill 根目录，保持 `pubkit/` 与 `mp-wechat-layout/`
-同级相邻：
+把本包里的 `skill/pubkit/` 整个目录放进你的 Skill 根目录，目录名保持 `pubkit`：
 
 ```
 <你的 Skill 根目录>/
-├─ pubkit/              ← 来自本包的 skill/pubkit/
-└─ mp-wechat-layout/    ← 来自本包的 skill/mp-wechat-layout/
+└─ pubkit/              ← 来自本包的 skill/pubkit/
 ```
 
-- `skill/pubkit/SKILL.md` 里有指向 `../mp-wechat-layout/references/...` 的**相对链接**，
-  只有两个 Skill 并排安装时才成立。
-- **只装 `pubkit`、不装 `mp-wechat-layout` 也能正常投递稿件**，只是会少一层
-  「公众号 SVG 交互排版」的参考能力；要完整能力就两个一起装。
+- `skill/pubkit/` 是自包含的：`SKILL.md`、CLI 与共享投递实现都在目录内，不依赖其它 Skill。
+- **需要公众号 SVG 交互排版**：请单独安装外部排版产品 **mpdesign**（原 mp-wechat-layout），
+  它不是 PubKit 的一部分，也不由本包提供。PubKit 只负责把排版产物投递到发布页，
+  不依赖排版实现即可工作。

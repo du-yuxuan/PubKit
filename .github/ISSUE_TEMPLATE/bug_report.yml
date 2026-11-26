@@ -24,7 +24,7 @@ body:
       options:
         - 浏览器扩展（popup / 面板 / 注入）
         - native messaging 宿主
-        - 排版 Skill（mp-wechat-layout）
+        - 与 mpdesign 的集成（不由 PubKit 维护）
         - 发布编排 Skill（pubkit）
         - 文档 / 安装说明
         - 不确定

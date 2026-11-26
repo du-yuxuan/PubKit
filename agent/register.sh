@@ -464,7 +464,7 @@ case "$(uname -s 2>/dev/null || echo unknown)" in
   MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;;
 esac
 
-# ── 浏览器目录（与 skill/mp-wechat-layout/lib/browsers.js 同一套）──
+# ── 浏览器目录（与共享 browsers.js 同一套：skill/pubkit/lib/shared/browsers.js）──
 BROWSER_IDS=()
 BROWSER_NAMES=()
 BROWSER_BASES=()

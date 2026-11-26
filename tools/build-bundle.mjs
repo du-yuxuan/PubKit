@@ -14,11 +14,10 @@
  * 内部结构（务必保持这个形状）：
  *   extension/             ← plugin/ 的全部内容（manifest.json 在 extension/manifest.json）
  *   skill/pubkit/          ← skill/pubkit/ 全部内容
- *   skill/mp-wechat-layout/← skill/mp-wechat-layout/ 全部内容
  *   agent/                 ← native-host.mjs / register.sh / README.md（**不含** 本机宿主目录/）
  *   docs/                  ← docs/ 顶层 .md（**不含** 内部交接记录/ 与 内部设计记录/）
  *   安装说明.md             ← tools/install-note.md（面向没看过仓库的人）
- * 不含站点（site/、落地页、admin 后台都不要）。
+ * 不含站点（site/、落地页、admin 后台都不要），也不含外部排版 skill。
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -72,12 +71,17 @@ function collectTopLevelMd(dir, onlyNames) {
 
   // --public：白名单是唯一事实源（tools/public-docs.json）。缺文件直接报错，
   // 不静默少收——发布包的文档清单不该在没人注意的时候缩水。
+  // docs/public/<name> 存在时优先用公开变体（与 export-github.mjs 一致）。
   const present = new Set(names);
   const missing = onlyNames.filter((name) => !present.has(name));
   if (missing.length) {
     throw new Error('tools/public-docs.json 里的文件在 docs/ 中不存在：' + missing.join(', '));
   }
-  return onlyNames.slice().sort().map((name) => ({ rel: name, abs: path.join(dir, name) }));
+  return onlyNames.slice().sort().map((name) => {
+    const publicVariant = path.join(dir, 'public', name);
+    const abs = fs.existsSync(publicVariant) ? publicVariant : path.join(dir, name);
+    return { rel: name, abs };
+  });
 }
 
 // 安装说明写到临时文件（writeZip 只从磁盘读），回读校验通过后再删。
@@ -100,16 +104,11 @@ const sections = [];
 {
   const { files } = collectFiles(path.join(ROOT, 'skill', 'pubkit'));
   if (!files.some((f) => f.rel === 'SKILL.md')) throw new Error('skill/pubkit/ 里没有 SKILL.md');
+  if (!files.some((f) => f.rel === 'lib/shared/push.js')) {
+    throw new Error('skill/pubkit/lib/shared/push.js 缺失（共享投递实现必须随包）');
+  }
   entries.push(...withPrefix('skill/pubkit', files));
   sections.push(['skill/pubkit/', files.length]);
-}
-{
-  const { files } = collectFiles(path.join(ROOT, 'skill', 'mp-wechat-layout'));
-  if (!files.some((f) => f.rel === 'SKILL.md')) {
-    throw new Error('skill/mp-wechat-layout/ 里没有 SKILL.md');
-  }
-  entries.push(...withPrefix('skill/mp-wechat-layout', files));
-  sections.push(['skill/mp-wechat-layout/', files.length]);
 }
 {
   const agentDir = path.join(ROOT, 'agent');
@@ -134,7 +133,7 @@ const rels = new Set(entries.map((e) => e.rel));
 const mustHave = [
   'extension/manifest.json',
   'skill/pubkit/SKILL.md',
-  'skill/mp-wechat-layout/SKILL.md',
+  'skill/pubkit/lib/shared/push.js',
   'agent/native-host.mjs',
   'agent/register.sh',
   'agent/README.md',
@@ -148,6 +147,7 @@ const mustNotHave = [
   'site',
   'docs/' + 'handoffs',
   'docs/' + 'superpowers',
+  'skill/' + 'mp-wechat-layout',
 ];
 for (const bad of mustNotHave) {
   const hit = entries.find((e) => e.rel === bad || e.rel.startsWith(bad + '/'));

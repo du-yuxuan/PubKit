@@ -19,9 +19,16 @@ const path = require('path');
 const fs = require('fs');
 
 const BRIDGE = path.join(__dirname, '..', 'plugin', 'page', 'bridge.js');
-const LIB = path.join(__dirname, '..', 'skill', 'mp-wechat-layout');
-const PUSH = require(path.join(LIB, 'lib', 'push.js'));
-const R = require(path.join(LIB, 'lib', 'render.js'));
+const PUSH = require(path.join(__dirname, '..', 'skill', 'pubkit', 'lib', 'shared', 'push.js'));
+
+// bridge 的标题后缀映射（content script 没有模块系统，只能抄字面量）。
+// 值直接取自 bridge.js 的 TITLE_SUFFIX（与兼容预览页 render.js 的
+// PLATFORM_TITLE_SUFFIX 同值）；本测试不再 require layout 的 render.js。
+const PLATFORM_TITLE_SUFFIX = {
+  wechat: ' · 公众号排版预览',
+  xhs: ' · 小红书排版预览',
+  x: ' · X 排版预览',
+};
 
 // 造一个与 renderPage 同构的最小预览页。
 // title === null 时不写 .pv-header h1（用于测 document.title 回退）。
@@ -84,37 +91,37 @@ function stubSend(w, responder) {
 }
 
 try {
-  // ── 0. 正文边界标记必须与 push.js 逐字一致 ──────────────────
+  // ── 0. 正文边界标记必须与 shared push 逐字一致 ──────────────
   // content script 不能 require，只能抄字面量；这里钉住两份定义不漂移。
   {
     const src = fs.readFileSync(BRIDGE, 'utf8');
-    H.check('正文起始标记与 push.js 逐字一致',
+    H.check('正文起始标记与 push 逐字一致',
       src.indexOf("'" + PUSH.PV_BODY_START + "'") >= 0, true);
-    H.check('正文结束标记与 push.js 逐字一致',
+    H.check('正文结束标记与 push 逐字一致',
       src.indexOf("'" + PUSH.PV_BODY_END + "'") >= 0, true);
-    H.check('平台 meta 名与 push.js 逐字一致',
+    H.check('平台 meta 名与 push 逐字一致',
       src.indexOf("'" + PUSH.PV_PLATFORM_META + "'") >= 0, true);
   }
 
-  // ── 0b. 按平台的标题后缀映射必须与渲染层逐字一致 ─────────────
+  // ── 0b. 按平台的标题后缀映射必须与兼容预览页逐字一致 ─────────
   //
-  // bridge 的 TITLE_SUFFIX 与 render.js 导出的 PLATFORM_TITLE_SUFFIX 是同一份
-  // 语义的两处定义（content script 没有模块系统）。漂移的表现很具体：
-  // 「· 小红书排版预览」漏一个字符，document.title 回退时那半截后缀就被
-  // 原样填进标题框。
+  // bridge 的 TITLE_SUFFIX 与兼容预览页（例如 mpdesign 的 render.js）导出的
+  // PLATFORM_TITLE_SUFFIX 是同一份语义的两处定义（content script 没有模块系统）。
+  // 漂移的表现很具体：「· 小红书排版预览」漏一个字符，document.title 回退时
+  // 那半截后缀就被原样填进标题框。期望值见上方 PLATFORM_TITLE_SUFFIX 字面量。
   {
     const src = fs.readFileSync(BRIDGE, 'utf8');
     const at = src.indexOf('var TITLE_SUFFIX = {');
     H.checkTrue('bridge 定义了按平台的后缀映射', at >= 0);
     const body = src.slice(at, src.indexOf('};', at));
-    const ids = Object.keys(R.PLATFORM_TITLE_SUFFIX);
+    const ids = Object.keys(PLATFORM_TITLE_SUFFIX);
     const found = (body.match(/(?:^|\s)[a-z]+\s*:\s*'/g) || [])
       .map(function (s) { return s.trim().replace(/:\s*'$/, ''); });
-    H.check('bridge 的后缀映射键集合 = render.js',
+    H.check('bridge 的后缀映射键集合 = 预览页',
       JSON.stringify(found.slice().sort()), JSON.stringify(ids.slice().sort()));
     for (const id of ids) {
-      H.check('bridge 的 ' + id + ' 标题后缀与 render.js 逐字一致',
-        body.indexOf(id + ": '" + R.PLATFORM_TITLE_SUFFIX[id] + "'") >= 0, true);
+      H.check('bridge 的 ' + id + ' 标题后缀与预览页逐字一致',
+        body.indexOf(id + ": '" + PLATFORM_TITLE_SUFFIX[id] + "'") >= 0, true);
     }
   }
 
@@ -169,7 +176,7 @@ try {
       parts(w).button.textContent, '导入到公众号编辑器');
   }
 
-  // name/content 的大小写变体也要认——push.js 的 readPlatformFromHtml 容忍，
+  // name/content 的大小写变体也要认——shared push 的 readPlatformFromHtml 容忍，
   // 面板不认就会出现「同一个产物页在两条入口上落到不同平台」。
   {
     const w = H.makeDom(previewHtml({

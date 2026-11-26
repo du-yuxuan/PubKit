@@ -8,14 +8,14 @@ description: 把排好的文章（公众号秀米级 SVG 交互排版 / 任意 H
 本 skill 只做**投递编排**：把一份 HTML 变成 **spool v2 稿件**，原子写进 spool，
 由浏览器插件捡走、在目标平台的发布页里填好内容。
 
-**不排版、不发布。** 排版是 `mp-wechat-layout`（MpDesign 线）的事；
+**不排版、不发布。** 排版是外部可选上游（例如 MpDesign）的事；
 发布永远是用户在平台页面上自己点。
 
-## 与排版 Skill 的分工
+## 与排版上游的分工
 
 | 层 | 谁做 | 产物 |
 | --- | --- | --- |
-| 排版 | `mp-wechat-layout`（公众号秀米级 SVG 交互） | 一份自包含 HTML 文章页（正文被 `<!--pv-body-->` 圈住，`<head>` 带 `<meta name="pubkit-platform">` 声明目标平台） |
+| 排版（可选，不在本仓库） | 外部上游（例如 MpDesign / `mp-wechat-layout`） | 一份自包含 HTML 文章页（正文被 `<!--pv-body-->` 圈住，`<head>` 带 `<meta name="pubkit-platform">` 声明目标平台） |
 | **投递** | **本 skill（pubkit）** | spool v2 稿件 `<id>-<platform>.json` + `assets/<id>/<n>.<ext>` |
 | 注入 | 浏览器插件（PubKit 扩展） | 发布页里填好的标题/正文/图片/话题 |
 
@@ -28,9 +28,12 @@ wechat」。所以给 AI 的指令里**不必每次重复平台**——规格写
 
 三条边界，别越界：
 
-1. **不重复实现排版**。要 SVG 交互、去 `mp-wechat-layout`；本 skill 只收一份 HTML。
-2. **不重复实现 spool 写入**。落盘复用 `mp-wechat-layout/lib/push.js` 的
+1. **不重复实现排版**。要 SVG 交互，交给外部排版上游（例如 MpDesign）；
+   本 skill 只收一份自包含 HTML。
+2. **不重复实现 spool 写入**。落盘用本 skill 的 `lib/shared/push.js` 的
    `buildPushPayload` / `writeFiles`（图片 dataURL 解码落盘、`.tmp → rename` 原子写）。
+   `push` 只是这个共享实现的内部名字，**不是对外子命令**；对外入口是
+   `publish` / `status` / `doctor`（`controls` 查控件表）。
 3. **不承诺自动发布**。三个平台都是「只填不发」：插件把内容填进发布页就停。
    小红书与 X 连草稿都不碰；公众号「顺手点一次保存为草稿」（只点保存类按钮）
    **只发生在 Skill 预览页浮动按钮那个入口**（`plugin/page/bridge.js` 发
@@ -194,16 +197,16 @@ Phase 2a 全表 `impl:false`：**一个控件都不自动填**。设了会得到
   而用户以为他指定过了。
 - **② 受平台约束**：标题超出上限只提示不截断；话题按平台形态进正文（`#话题`）。
 - **③ 是逃生舱，不是免检舱**：`html` 里塞了什么由插件的规则引擎与微信白名单检查负责
-  （`mp-wechat-layout` 的 `check` 查的是排版层合规）。
-  排版能做的（SVG 交互、图册、折叠段落）一律交给 `mp-wechat-layout`，
+  （排版层合规由外部上游自查，例如 MpDesign 的 `check`）。
+  排版能做的（SVG 交互、图册、折叠段落）一律交给外部排版上游，
   本 skill 不重复实现。
 - **④ 的键空间是平台的控件表**，不是 Agent 的想象力：未知 id = 退出码 1 并列合法键；
   RISKY 级（会让内容在未来自动发出 / 改分发面）必须另给 `--confirm-risky`。
   先 `node cli.js controls --platform <id>` 问一遍，比猜键名再撞错便宜。
 
-三层的详细契约与例子见 [`references/agent-freedom.md`](references/agent-freedom.md)；
-排版层的自由度（theme / preset / style / raw）见
-[`../mp-wechat-layout/references/agent-freedom.md`](../mp-wechat-layout/references/agent-freedom.md)。
+三层的详细契约与例子见 [`references/agent-freedom.md`](references/agent-freedom.md)。
+排版层的自由度（theme / preset / style / raw）属于外部可选上游（MpDesign /
+`mp-wechat-layout`），不在本仓库，本文不展开。
 
 ## 常见问题
 
