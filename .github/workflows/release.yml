@@ -50,8 +50,11 @@ jobs:
           cd release
           sha256sum *.zip > SHA256SUMS.txt
 
-      - name: Prepare release notes
-        run: cp CHANGELOG.md release/RELEASE_NOTES.md
+      - name: Prepare release assets
+        run: |
+          cp tools/install-note.md release/RELEASE_NOTES.md
+          cp tools/install-note.md release/安装说明.md
+          test -f release/RELEASE_MANIFEST.json
 
       - name: Create GitHub release
         env:
@@ -60,6 +63,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             release/*.zip \
             release/SHA256SUMS.txt \
-            release/RELEASE_NOTES.md \
+            release/安装说明.md \
+            release/RELEASE_MANIFEST.json \
             --title "PubKit $GITHUB_REF_NAME" \
             --notes-file release/RELEASE_NOTES.md
