@@ -318,12 +318,41 @@ function walkFiles(dir) {
   return out;
 }
 
-function sha256File(p) {
-  return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+function sha256Bytes(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
 function isTextFile(rel) {
   return !BINARY_EXT.has(path.posix.extname(rel).toLowerCase());
+}
+
+function lfNormalizedBytes(buf) {
+  // .gitattributes 是 * text=auto eol=lf：Git 提交时会把文本的 CRLF 规范成 LF。
+  // EXPORT_MANIFEST 必须描述**提交后的字节**，否则 Windows 工作树的 CRLF 会让
+  // clean checkout / git archive 的 bytes 与 sha256 全部对不上。
+  let hasCrlf = false;
+  for (let i = 0; i + 1 < buf.length; i++) {
+    if (buf[i] === 0x0d && buf[i + 1] === 0x0a) { hasCrlf = true; break; }
+  }
+  if (!hasCrlf) return buf;
+  const out = Buffer.allocUnsafe(buf.length);
+  let n = 0;
+  for (let i = 0; i < buf.length; i++) {
+    if (buf[i] === 0x0d && buf[i + 1] === 0x0a) {
+      out[n++] = 0x0a;
+      i++;
+    } else {
+      out[n++] = buf[i];
+    }
+  }
+  return out.subarray(0, n);
+}
+
+function payloadBytes(abs, rel) {
+  const buf = fs.readFileSync(abs);
+  // 与 Git 的 text=auto 一致：NUL 字节按二进制处理，不碰 CRLF。
+  if (!isTextFile(rel) || buf.includes(0)) return buf;
+  return lfNormalizedBytes(buf);
 }
 
 function scanForbiddenPaths() {
@@ -488,8 +517,8 @@ function writeManifest() {
   const files = walkFiles(OUT)
     .filter((f) => f.rel !== 'EXPORT_MANIFEST.json')
     .map((f) => {
-      const st = fs.statSync(f.abs);
-      return { path: f.rel, bytes: st.size, sha256: sha256File(f.abs) };
+      const payload = payloadBytes(f.abs, f.rel);
+      return { path: f.rel, bytes: payload.length, sha256: sha256Bytes(payload) };
     })
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 

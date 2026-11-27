@@ -1,10 +1,10 @@
 {
   "name": "PubKit public export",
   "version": "0.5.0",
-  "exportedAt": "2026-11-27T10:13:41.215Z",
+  "exportedAt": "2026-11-27T13:25:34.280Z",
   "totals": {
-    "files": 155,
-    "bytes": 3425210
+    "files": 156,
+    "bytes": 3441915
   },
   "files": [
     {
@@ -84,8 +84,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 7809,
-      "sha256": "5fd2a8a4c0e7b1bd957dc6ba282a96e226834e7341b5b279f5070d5c957dca60"
+      "bytes": 10996,
+      "sha256": "ac824e534b95be44bdc8fce95668eaf39b61460a8e5b81f787bbcad9915790f8"
     },
     {
       "path": "SECURITY.md",
@@ -126,6 +126,11 @@
       "path": "docs/DOM_ANALYSIS.md",
       "bytes": 42648,
       "sha256": "0a5f8e352b8d86bfdafbd89012ed9a3ecbf1219c482e88ac76292ad7f592fc22"
+    },
+    {
+      "path": "docs/INTEGRATE_YOUR_TOOL.md",
+      "bytes": 12496,
+      "sha256": "7a8bbfb1ab52fef9d98e7af43e1ebd8eee885328205c54da467c077a00583d0e"
     },
     {
       "path": "docs/INTEGRATION.md",
@@ -254,8 +259,8 @@
     },
     {
       "path": "skill/pubkit/SKILL.md",
-      "bytes": 15807,
-      "sha256": "4364a70d140d34633b69a457bcae8a3fefa431d5ca2dafd78978779f28a6aad0"
+      "bytes": 15806,
+      "sha256": "41c25362e6ae3bca5587aec2fc2bf3212f06303c98e879bb76f79f3137bf73e9"
     },
     {
       "path": "skill/pubkit/cli.js",
@@ -294,8 +299,8 @@
     },
     {
       "path": "skill/pubkit/references/agent-freedom.md",
-      "bytes": 11972,
-      "sha256": "4a76c4cd3a6fc80a4808c2e10af81e09e4ff8b09d8640918ac4f580087f11cff"
+      "bytes": 11971,
+      "sha256": "e82bf1353d13b78b43801b0c8d1e9a2a51aeaccc13dc57eb8232219f9f3745fd"
     },
     {
       "path": "tests/.gitignore",
@@ -739,8 +744,8 @@
     },
     {
       "path": "tools/export-github.mjs",
-      "bytes": 25884,
-      "sha256": "2e50b373d2e51fd7df3da8284485ce4764fa3cec78290397dd1f8fcd317c4979"
+      "bytes": 26878,
+      "sha256": "11bae15551155346cbf82d461548b5874bd8c392cce2a662b67b9d37e87134e9"
     },
     {
       "path": "tools/install-note.md",
@@ -769,8 +774,8 @@
     },
     {
       "path": "tools/public-docs.json",
-      "bytes": 570,
-      "sha256": "16996f640f3040cbcd5eccfff5f7488f49e5e5a28862e7120c9487130cc7e35e"
+      "bytes": 600,
+      "sha256": "9b0144e82be908c3e148954ea19bf7002e3e42d85c335d23f87cb736f1396d44"
     },
     {
       "path": "tools/real-mp-guard-check.js",

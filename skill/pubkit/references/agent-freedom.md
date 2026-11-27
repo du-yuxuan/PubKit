@@ -4,7 +4,7 @@
 > 排版层的自由度（theme / preset / style / raw）属于外部可选上游（MpDesign /
 > `mp-wechat-layout`），不在本仓库；本文只讲**投递层**。
 >
-> **路径约定**：源码仓库里浏览器扩展在 `plugin/`；完整包（`PubKit-0.5.0-完整包.zip`）
+> **路径约定**：源码仓库里浏览器扩展在 `plugin/`；完整包（`PubKit-0.5.0-complete.zip`）
 > 里同一份扩展在 `extension/`。本文提到 `plugin/...` 时，完整包请换成 `extension/...`。
 > Skill 单独下载（`pubkit-skill-0.5.0.zip`）时不含 `docs/`，文档链接指向公开仓库；
 > 完整包内对应文件在包根 `docs/`。

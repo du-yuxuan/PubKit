@@ -1,23 +1,33 @@
 # PubKit
 
-<p align="center"><img src="screenshots/popup-hero.png" width="320" alt="PubKit popup：目标平台、快速注入与只填不发提示"></p>
+<p align="center"><img src="plugin/assets/icon128.png" width="72" alt="PubKit 扩展图标"></p>
+
+<p align="center"><b>把一份自包含 HTML 填进微信公众号、小红书与 X 的发布页；发布按钮始终由你按。</b></p>
 
 <p align="center">
   <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-07C160">
   <img alt="Platform Chrome / Chromium" src="https://img.shields.io/badge/platform-Chrome%20%2F%20Chromium-4285F4">
   <img alt="License PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2B6CB0">
   <img alt="Status Public Beta" src="https://img.shields.io/badge/status-Public%20Beta-F59E0B">
+  <a href="https://pubkit.dyxuuu.com/"><img alt="Website pubkit.dyxuuu.com" src="https://img.shields.io/badge/website-pubkit.dyxuuu.com-8250DF"></a>
 </p>
 
-<p align="center"><b>把任意自包含 HTML 填进微信公众号、小红书与 X 的发布页，发布按钮始终由你按。</b></p>
+<p align="center">官网：<a href="https://pubkit.dyxuuu.com/">https://pubkit.dyxuuu.com/</a></p>
 
-## 它是什么
+## 为什么 PubKit
 
-PubKit 把一份**自包含 HTML**（样式内联、图片已带入，不依赖外部 CSS / JS）填进三个平台的发布页：
-标题、正文、图片与话题都就位，最后由你检查并发布。
+- **一份 HTML，三个平台。** 同一份自包含 HTML（样式内联、图片已带入）可以投到微信公众号、小红书和 X，不必为每个平台重做一套排版。
+- **只填不发。** 扩展把标题、正文、图片与话题填进发布页就停；「发布 / 发表 / 群发 / Post」永远由你自己点。
+- **本地运行。** 扩展、宿主与 CLI 都在本机运行，PubKit 没有自己的服务器；稿件不经过任何 PubKit 服务端，也不保存平台凭据。
 
 它不生成排版，也不限制稿件来源——网页、编辑器、脚本或 Agent 产出的自包含 HTML 都可以交给它。
 **mpdesign** 是独立的公众号排版产品，属于可选上游，不随 PubKit 发布，也不在下载包里。
+
+## 怎么工作
+
+1. 你（或你的 Agent / 工具）准备一份自包含 HTML。
+2. PubKit 按平台规则把标题、正文、图片与话题填进发布页；超限只提示，不静默截断。
+3. 你在发布页检查标题、正文、图片与话题，确认无误后**自己**点发布。
 
 ## 下载
 
@@ -31,7 +41,39 @@ PubKit 把一份**自包含 HTML**（样式内联、图片已带入，不依赖�
 
 完整包与单独 zip 来自同一次构建，版本一致；只替换扩展或 Skill 时可以分开下载。
 
-## 3 分钟上手
+## 由 Agent 开始
+
+完整包（推荐）解压后包含 `extension/`、`agent/`、`skill/pubkit/` 与 `docs/`。三步装好：
+
+1. **加载扩展。** `chrome://extensions` → 开启「开发者模式」→「加载已解压的扩展程序」→ 完整包选 `extension/`，扩展 zip 选根目录带 `manifest.json` 的文件夹。
+2. **注册宿主。** 抄下扩展卡片上的 32 位扩展 ID，在完整包根目录运行下面的 `register.sh`。每台机器一次；Windows 在 Git Bash 里跑；注册后**完全退出浏览器再打开**。
+3. **安装 Skill。** 把 `skill/pubkit/` 整个目录放进你的 Skill 根目录，目录名保持 `pubkit`。
+
+```bash
+# 每台机器一次：让浏览器能拉起本机宿主
+bash agent/register.sh --extension-id <扩展 ID>
+
+# 只读体检：宿主注册没、spool 能不能写（不改注册）
+node skill/pubkit/cli.js doctor
+
+# 投递一篇；平台、标题、话题都可以显式给
+node skill/pubkit/cli.js publish out/article.html --platform xhs \
+  --title "标题（≤20 字）" --tags "效率,工具"
+
+# 看 spool 里还剩哪些稿 + 最近回执到哪一步
+node skill/pubkit/cli.js status
+```
+
+给 Agent 的指令可以只说结果，例如：
+
+> 把 `out/article.html` 投到小红书，标题不超过 20 字，话题「效率工具」。只填不发，投完把回执告诉我。
+
+Agent 调 `publish` 写 spool，宿主把稿件转给扩展，扩展打开对应发布页并填入。`status` 与 `~/.pubkit/receipts/<id>.json` 里的 `acked` 只表示「已受理并开页」，`injected` 才表示正文真的填进去了。判断成没成看回执，不要看 spool 文件在不在。
+
+## 手动开始（不装 Agent）
+
+<details>
+<summary>只用扩展：六步把第一篇填进发布页</summary>
 
 1. 下载完整包（推荐）或单独的扩展 zip，解压到一个**长期不移动**的目录。
 2. 打开 `chrome://extensions`，开启右上角的「开发者模式 / Developer mode」。
@@ -40,11 +82,19 @@ PubKit 把一份**自包含 HTML**（样式内联、图片已带入，不依赖�
 5. 打开并登录目标平台的发布页，点工具栏里的 PubKit 图标，选平台、粘贴 HTML，点「注入到编辑器」。
 6. 在发布页检查标题、正文、图片与话题，确认无误后**自己**点发布。
 
-> 扩展 ID 由加载目录的绝对路径派生。移动或重命名目录会改变 ID；如果注册过 native messaging
-> 宿主，需要用新 ID 重新注册。完整包的宿主注册步骤见包内 `安装说明.md`。
+扩展 ID 由加载目录的绝对路径派生。移动或重命名目录会改变 ID；注册过 native messaging 宿主的话，需要用新 ID 重新注册。
 
-用 Agent / CLI 时，完整包解压后还要运行 `bash agent/register.sh --extension-id <扩展 ID>`
-注册宿主（每台机器一次），然后完全退出浏览器再重新打开。只用 popup、拖拽或预览页则不需要宿主。
+</details>
+
+## 接入你自己的工具
+
+| 你的工具 | 接法 | 入口 |
+| --- | --- | --- |
+| Agent | 把 `skill/pubkit` 放进 Skill 目录，让 Agent 调 `publish` | 本文「由 Agent 开始」 |
+| 本地 CLI / 脚本 | 直接调用 `node skill/pubkit/cli.js publish`，或按 v2 约定写 spool | [docs/INTEGRATE_YOUR_TOOL.md](docs/INTEGRATE_YOUR_TOOL.md) |
+| 自己的网页 / 桌面工具 | `chrome.runtime.sendMessage` 发 `pubkit:deliver`，由用户授权来源 | [docs/INTEGRATE_YOUR_TOOL.md](docs/INTEGRATE_YOUR_TOOL.md) |
+
+CMS 或排版工具产出的自包含 HTML 也走同一条投递链路：正文用 `<!--pv-body-->` 圈住，目标平台写进 `<meta name="pubkit-platform">`。完整导航与边界见 [接入你自己的工具](docs/INTEGRATE_YOUR_TOOL.md)。
 
 ## 四种用法
 
@@ -55,8 +105,7 @@ PubKit 把一份**自包含 HTML**（样式内联、图片已带入，不依赖�
 | 兼容预览页浮动按钮 | 在带 `#pv-preview` 与 `#pv-zoom-inner` 的预览页（例如 mpdesign）右下角选平台并点击 | 排版后立即投递 |
 | Agent / CLI | 用完整包里的宿主与 Skill：`node skill/pubkit/cli.js publish article.html --platform wechat` | 批量、自动化 |
 
-前三种入口只需要扩展；Agent / CLI 还需要宿主与 Skill。
-第三方网页接入属于进阶用法，见 [docs/INTEGRATION.md](docs/INTEGRATION.md)。
+前三种入口只需要扩展；Agent / CLI 还需要宿主与 Skill。第三方网页接入属于进阶用法，见 [docs/INTEGRATION.md](docs/INTEGRATION.md)。
 
 ## 平台支持
 
@@ -93,12 +142,12 @@ ID 会变；注册过宿主的话，拿新 ID 重跑一次注册脚本。
 不会静默丢图；远程 http(s) 图片不受影响。
 
 **小红书话题没有变绿 / 不是真实话题？**
-正文里的 `#话题` 必须落成发布页上的真实话题 chip 才算成功。没落成时 PubKit 会把原因写进 notes，
-不会假装成功；可以手动选中平台推荐的话题后再试。
+正文里的 `#话题` 必须落成发布页上的真实话题 chip 才算成功。没落成时 PubKit 会把原因写进
+notes，不会假装成功；可以手动选中平台推荐的话题后再试。
 
 **X 正文超过 280 字？**
-X 自己的计数口径（URL、CJK、emoji）可能比 280 更严格。请先精简再投递；PubKit 不截断，也不
-程序化改写 X 的正文。
+X 自己的计数口径（URL、CJK、emoji）可能比 280 更严格。请先精简再投递；PubKit 不截断，
+也不程序化改写 X 的正文。
 
 **它会替我发布吗？**
 不会。三个平台的发布按钮都只由你按。唯一的自动点击是兼容预览页选公众号时的一次
@@ -110,8 +159,10 @@ Firefox / Safari 未适配。
 
 ## 更多文档
 
-[使用指南](docs/USER_GUIDE.md) · [第三方接入](docs/INTEGRATION.md) · [投递协议](docs/PUBKIT_PROTOCOL.md) ·
-[隐私](PRIVACY.md) · [安全](SECURITY.md) · [贡献](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)
+[使用指南](docs/USER_GUIDE.md) · [接入你自己的工具](docs/INTEGRATE_YOUR_TOOL.md) ·
+[第三方网页接入](docs/INTEGRATION.md) · [投递协议](docs/PUBKIT_PROTOCOL.md) ·
+[辅助控件](docs/CONTROLS_ENVELOPE.md) · [隐私](PRIVACY.md) · [安全](SECURITY.md) ·
+[贡献](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)
 
 ## 许可证
 
@@ -125,3 +176,4 @@ Required Notice: Copyright Duyuxuan (https://pubkit.dyxuuu.com/)
 ---
 
 **PubKit · Public Beta 0.5.0 · 只填不发，发布由你点。**
+官网：<https://pubkit.dyxuuu.com/>
