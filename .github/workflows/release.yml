@@ -53,7 +53,7 @@ jobs:
       - name: Prepare release assets
         run: |
           cp tools/install-note.md release/RELEASE_NOTES.md
-          cp tools/install-note.md release/安装说明.md
+          cp tools/install-note.md release/INSTALL.md
           test -f release/RELEASE_MANIFEST.json
 
       - name: Create GitHub release
@@ -63,7 +63,30 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             release/*.zip \
             release/SHA256SUMS.txt \
-            release/安装说明.md \
+            release/INSTALL.md \
             release/RELEASE_MANIFEST.json \
             --title "PubKit $GITHUB_REF_NAME" \
             --notes-file release/RELEASE_NOTES.md
+
+      - name: Label release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./plugin/manifest.json').version")
+          RELEASE_JSON=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME")
+          ASSET_COUNT=$(printf '%s' "$RELEASE_JSON" | jq '.assets | length')
+          if [ "$ASSET_COUNT" -ne 6 ]; then
+            echo "expected 6 release assets, got $ASSET_COUNT" >&2
+            exit 1
+          fi
+          COMPLETE_NAME="PubKit-${VERSION}-complete.zip"
+          COMPLETE_ID=$(printf '%s' "$RELEASE_JSON" | jq -r --arg n "$COMPLETE_NAME" '.assets[] | select(.name == $n) | .id')
+          INSTALL_ID=$(printf '%s' "$RELEASE_JSON" | jq -r '.assets[] | select(.name == "INSTALL.md") | .id')
+          if [ -z "$COMPLETE_ID" ] || [ "$COMPLETE_ID" = "null" ] || \
+             [ -z "$INSTALL_ID" ] || [ "$INSTALL_ID" = "null" ]; then
+            echo "missing release asset for label lookup" >&2
+            exit 1
+          fi
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$COMPLETE_ID" -f label="完整包"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$INSTALL_ID" -f label="安装说明"

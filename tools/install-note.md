@@ -1,15 +1,18 @@
 # PubKit 0.5.0 安装说明
 
-`PubKit-0.5.0-完整包.zip` 是一套「把自包含 HTML 填进微信公众号 / 小红书 / X 发布页」的
+`PubKit-0.5.0-complete.zip` 是一套「把自包含 HTML 填进微信公众号 / 小红书 / X 发布页」的
 工具链。发布按钮始终由你自己按，这个工具只负责填入。
 
 ## 下载哪个
 
 | 压缩包 | 里面有什么 | 怎么用 |
 | --- | --- | --- |
-| `PubKit-0.5.0-完整包.zip`（推荐） | `extension/` + `skill/` + `agent/` + `docs/` + `安装说明.md` | 解压后按本说明装扩展；用 Agent / CLI 时再注册宿主、安装 Skill |
+| `PubKit-0.5.0-complete.zip`（推荐） | `extension/` + `skill/` + `agent/` + `docs/` + `安装说明.md` | 解压后按本说明装扩展；用 Agent / CLI 时再注册宿主、安装 Skill |
 | `pubkit-extension-0.5.0.zip` | 只有浏览器扩展；zip 根目录就是 `manifest.json` | 解压，在「加载已解压的扩展程序」里选中根目录带 `manifest.json` 的那个文件夹 |
 | `pubkit-skill-0.5.0.zip` | 只有投递 Skill；zip 根目录是 `SKILL.md` | 解压到 `<Skill 根目录>/pubkit/`。宿主不在这个包里，只在完整包 |
+
+> **发布页文件名与标签**：完整包的文件名是 `PubKit-0.5.0-complete.zip`，Release 页标签为「完整包」；
+> 安装说明单独下载时文件名为 `INSTALL.md`，Release 页标签为「安装说明」，完整包内仍叫 `安装说明.md`。
 
 完整包解压后包含四个目录，另有 `安装说明.md` 与许可证文件：
 

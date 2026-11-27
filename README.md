@@ -23,10 +23,10 @@ PubKit 把一份**自包含 HTML**（样式内联、图片已带入，不依赖�
 
 | 下载项 | 说明 |
 | --- | --- |
-| [PubKit 0.5.0 完整包](https://github.com/du-yuxuan/pubkit/releases/latest)（推荐） | 在 Release 页下载 `PubKit-0.5.0-完整包.zip`。含浏览器扩展、Skill、宿主、文档与安装说明，一次装齐。 |
+| [PubKit 0.5.0 完整包](https://github.com/du-yuxuan/pubkit/releases/latest/download/PubKit-0.5.0-complete.zip)（推荐） | Release 页标签「完整包」，文件名为 `PubKit-0.5.0-complete.zip`。含浏览器扩展、Skill、宿主、文档与安装说明，一次装齐。 |
 | [浏览器扩展 zip](https://github.com/du-yuxuan/pubkit/releases/latest/download/pubkit-extension-0.5.0.zip) | 只有扩展。解压后用开发者模式加载，不提供 `.crx`，也没有应用商店版本。 |
 | [Skill zip](https://github.com/du-yuxuan/pubkit/releases/latest/download/pubkit-skill-0.5.0.zip) | 只有投递 Skill，供 Agent / CLI 用户使用。解压到 `<Skill 根目录>/pubkit`；宿主只在完整包里。 |
-| [安装说明](https://github.com/du-yuxuan/pubkit/releases/latest) | Release 页里的 `安装说明.md`，完整包里也带一份。 |
+| [安装说明](https://github.com/du-yuxuan/pubkit/releases/latest/download/INSTALL.md) | Release 页标签「安装说明」，文件名为 `INSTALL.md`；完整包内仍为 `安装说明.md`。 |
 | [SHA256SUMS](https://github.com/du-yuxuan/pubkit/releases/latest/download/SHA256SUMS.txt) | 三个 zip 的校验和，下载后可核对。 |
 
 完整包与单独 zip 来自同一次构建，版本一致；只替换扩展或 Skill 时可以分开下载。

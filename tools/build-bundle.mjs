@@ -182,7 +182,7 @@ for (const bad of mustNotHave) {
   if (hit) throw new Error('总包混入了应排除的路径：' + hit.rel);
 }
 
-const out = path.join(RELEASE, 'PubKit-' + version + '-完整包.zip');
+const out = path.join(RELEASE, 'PubKit-' + version + '-complete.zip');
 writeZip(out, entries);
 let verified;
 try {
