@@ -14,6 +14,9 @@
 > **发布页文件名与标签**：完整包的文件名是 `PubKit-0.5.0-complete.zip`，Release 页标签为「完整包」；
 > 安装说明单独下载时文件名为 `INSTALL.md`，Release 页标签为「安装说明」，完整包内仍叫 `安装说明.md`。
 
+Release 页共 6 个资产：`PubKit-0.5.0-complete.zip`、`pubkit-extension-0.5.0.zip`、
+`pubkit-skill-0.5.0.zip`、`INSTALL.md`、`SHA256SUMS.txt`、`RELEASE_MANIFEST.json`。
+
 完整包解压后包含四个目录，另有 `安装说明.md` 与许可证文件：
 
 | 目录 | 是什么 | 要不要装 |
