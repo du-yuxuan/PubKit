@@ -1,10 +1,10 @@
 {
   "name": "PubKit public export",
   "version": "0.5.0",
-  "exportedAt": "2026-11-26T17:12:06.985Z",
+  "exportedAt": "2026-11-27T10:08:08.745Z",
   "totals": {
     "files": 155,
-    "bytes": 3423390
+    "bytes": 3425030
   },
   "files": [
     {
@@ -44,8 +44,8 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "bytes": 1872,
-      "sha256": "207c500408c9415fbd4e10cd7423839f468614685b4bd1c19bc9237f5eaf6677"
+      "bytes": 3126,
+      "sha256": "0a3e169fbc7b922ae13d3901ae8b0fdd6e705ff056bb02ead591283407d2aa81"
     },
     {
       "path": ".gitignore",
@@ -84,8 +84,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 7689,
-      "sha256": "9048413d875d515fee5893e94848551e2c85733a85eac33dc99c6ab2170d9c41"
+      "bytes": 7809,
+      "sha256": "5fd2a8a4c0e7b1bd957dc6ba282a96e226834e7341b5b279f5070d5c957dca60"
     },
     {
       "path": "SECURITY.md",
@@ -724,8 +724,8 @@
     },
     {
       "path": "tools/build-bundle.mjs",
-      "bytes": 10066,
-      "sha256": "9c734bab67a9e94db8846bcdb33fb82c70a2472585a0c2a7541316cc64919ddb"
+      "bytes": 10065,
+      "sha256": "8347bb0e1e963cf0ac3cd2fd876819f2d54a3cd16b6a21434acdab371870938d"
     },
     {
       "path": "tools/build-core-script.js",
@@ -744,8 +744,8 @@
     },
     {
       "path": "tools/install-note.md",
-      "bytes": 7309,
-      "sha256": "264545ecdb350f24ebace5fc33183c9e87a34c31eca59fbad2580bc55d5f8ef4"
+      "bytes": 7576,
+      "sha256": "267daf7b3c7eeedc2bf6ef8560e88323b21020aea3f060981cb5f0d1a9a5c651"
     },
     {
       "path": "tools/probe-bilibili-publish.js",
