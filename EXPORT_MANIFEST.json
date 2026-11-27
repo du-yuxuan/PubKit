@@ -1,10 +1,10 @@
 {
   "name": "PubKit public export",
   "version": "0.5.0",
-  "exportedAt": "2026-11-27T10:08:08.745Z",
+  "exportedAt": "2026-11-27T10:13:41.215Z",
   "totals": {
     "files": 155,
-    "bytes": 3425030
+    "bytes": 3425210
   },
   "files": [
     {
@@ -744,8 +744,8 @@
     },
     {
       "path": "tools/install-note.md",
-      "bytes": 7576,
-      "sha256": "267daf7b3c7eeedc2bf6ef8560e88323b21020aea3f060981cb5f0d1a9a5c651"
+      "bytes": 7756,
+      "sha256": "ebaa6e0c896c6d799b0f17db4b93943a73d40d474535b76ef6426d3992870e5d"
     },
     {
       "path": "tools/probe-bilibili-publish.js",
