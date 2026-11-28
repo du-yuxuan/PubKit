@@ -1,10 +1,10 @@
 {
   "name": "PubKit public export",
   "version": "0.5.0",
-  "exportedAt": "2026-11-28T07:20:44.158Z",
+  "exportedAt": "2026-11-28T08:42:08.313Z",
   "totals": {
     "files": 159,
-    "bytes": 3621292
+    "bytes": 3620135
   },
   "files": [
     {
@@ -84,8 +84,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 12721,
-      "sha256": "60f628f8c3afafb545ac92ceb188cfc6659e82fe748da14e3da477b5a123b5bc"
+      "bytes": 12117,
+      "sha256": "4dac71c51094d7263a6085c11ff9e43f9f503325402534837dee0fea4b95b4a8"
     },
     {
       "path": "SECURITY.md",
@@ -114,8 +114,8 @@
     },
     {
       "path": "docs/AGENT_SETUP.md",
-      "bytes": 9233,
-      "sha256": "527bc5cfdf1c15c29ec89a284b753d675f0c956fc4cd62d5c50fb1f9bceb548c"
+      "bytes": 8680,
+      "sha256": "334fab5b5e9c34a02592e80caf3eaf5bc0218143173f71e87ed129bef751e5b4"
     },
     {
       "path": "docs/BILIBILI_DOM_ANALYSIS.md",

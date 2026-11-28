@@ -2,11 +2,6 @@
 
 > **raw URL**：<https://raw.githubusercontent.com/du-yuxuan/pubkit/main/docs/AGENT_SETUP.md>
 >
-> 仓库当前是 **Private**：匿名或无权限读取 raw 会返回 **404**。如果 Agent 读不到这个
-> raw URL，改用本地源码仓库的同一路径、本地完整包里的 `docs/AGENT_SETUP.md`（如果包内
-> 已包含；v0.5.0 Release 的完整包仍是 10 份 docs，尚未包含本文件），或让用户把文件
-> 内容贴给你。
->
 > 本文只负责**安装与验收**；稿件字段、spool 格式与平台规则以
 > [`PUBKIT_PROTOCOL.md`](PUBKIT_PROTOCOL.md) 和
 > [`INTEGRATE_YOUR_TOOL.md`](INTEGRATE_YOUR_TOOL.md) 为准。
@@ -131,7 +126,6 @@ node skill/pubkit/cli.js status
 | `status` 有稿但没回执 | 浏览器是否打开、宿主是否连接；先查 popup 状态 |
 | 投递后 `acked` 但不是 `injected` | 正文可能还没落；等回执或让用户在发布页确认 |
 | 平台跳登录页 | 让用户自己登录后重投；Agent 不碰凭据 |
-| raw URL 404 | 改用本地 `docs/AGENT_SETUP.md` 或让用户贴内容 |
 
 ## 6. 完成判据
 
@@ -160,7 +154,6 @@ node skill/pubkit/cli.js status
 | 小红书 / X 发布页空白 | 发布页没登录（页面自己跳登录页）；让用户登录后重投。 |
 | 回执 `acked` 但正文没进去 | `acked` 只表示已受理并开页；等 `injected`，或让用户在发布页确认。 |
 | Windows 上 `register.sh` 跑不动 | 必须用 **Git Bash**，不要用 cmd / PowerShell 直接执行 `.sh`。 |
-| raw URL 404 | 仓库是 Private；改用本地 `docs/AGENT_SETUP.md`、本地仓库路径，或让用户贴内容。 |
 
 ## 8. 相关文档
 

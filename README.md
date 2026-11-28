@@ -63,13 +63,8 @@
 请读取 PubKit 的 Agent 配置说明并照做：
 https://raw.githubusercontent.com/du-yuxuan/pubkit/main/docs/AGENT_SETUP.md
 
-如果 raw 链接 404（仓库当前是 Private），改读本地源码仓库的 docs/AGENT_SETUP.md；如果你手里的完整包已包含该文件（v0.5.0 包尚未包含，main 分支下次打包才进），也可以直接读它；否则让我把内容贴给你。
-仓库：https://github.com/du-yuxuan/pubkit
-
 目标：把 skill/pubkit 安装到你的 Skill 目录，注册本机 native messaging 宿主，并一步步引导我加载 Chrome 扩展。扩展必须由我手动在 chrome://extensions 加载，不要尝试自动化或绕过；不要替我发布任何内容。
 ```
-
-> 仓库当前是 Private：匿名/无权限读 raw 会 404。读不到时，把本地源码仓库（或已包含该文件的完整包）里的 `docs/AGENT_SETUP.md` 路径给 Agent，或直接把文件内容贴给它。完整配置步骤见 [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md)。
 
 ```bash
 # 每台机器一次：让浏览器能拉起本机宿主
