@@ -9,7 +9,7 @@
 
 | 你的工具 | 走哪条路 | 从哪读起 |
 | --- | --- | --- |
-| Agent（Claude Code / 其它 Agent） | 安装 `skill/pubkit`，让 Agent 调 `publish` | 本文「由 Agent 开始」；[`../skill/pubkit/SKILL.md`](../skill/pubkit/SKILL.md) |
+| Agent（Claude Code / 其它 Agent） | 安装 `skill/pubkit`，让 Agent 调 `publish` | [`AGENT_SETUP.md`](AGENT_SETUP.md)；本文「由 Agent 开始」；[`../skill/pubkit/SKILL.md`](../skill/pubkit/SKILL.md) |
 | 本地 CLI / 脚本 | 直接调用 `node skill/pubkit/cli.js publish`，或按 v2 约定写 spool | 本文「从 CLI / 脚本接入」；[`PUBKIT_PROTOCOL.md`](PUBKIT_PROTOCOL.md) |
 | 自己的网页 / 桌面工具 | 网页用 `chrome.runtime.sendMessage` 发 `pubkit:deliver`；本地软件写 spool | 本文「从网页 / 桌面工具接入」；[`INTEGRATION.md`](INTEGRATION.md) |
 | CMS / 排版工具 | 产出一份自包含 HTML，交给 `publish` 或插件 | 本文「从 CMS / 排版工具接入」；[`PUBKIT_PROTOCOL.md`](PUBKIT_PROTOCOL.md) |
@@ -23,6 +23,9 @@ CMS / 排版工具 ──自包含 HTML──→ publish（或拖拽 / 预览页
 ```
 
 所有路径最终都停在同一个地方：**内容填好，发布由人点**。
+
+> 想让 Agent 自己完成安装：把 [AGENT_SETUP.md](AGENT_SETUP.md) 的 raw URL 或本地路径
+> 交给它；里面有分步命令、停止条件与完成判据。
 
 ---
 

@@ -1,10 +1,10 @@
 {
   "name": "PubKit public export",
   "version": "0.5.0",
-  "exportedAt": "2026-11-27T13:25:34.280Z",
+  "exportedAt": "2026-11-28T07:20:44.158Z",
   "totals": {
-    "files": 156,
-    "bytes": 3441915
+    "files": 159,
+    "bytes": 3621292
   },
   "files": [
     {
@@ -84,8 +84,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 10996,
-      "sha256": "ac824e534b95be44bdc8fce95668eaf39b61460a8e5b81f787bbcad9915790f8"
+      "bytes": 12721,
+      "sha256": "60f628f8c3afafb545ac92ceb188cfc6659e82fe748da14e3da477b5a123b5bc"
     },
     {
       "path": "SECURITY.md",
@@ -113,6 +113,11 @@
       "sha256": "2230bfd49224d7bf6e62526689cef3292f4cb1a53c5ab4892d84415b2b318164"
     },
     {
+      "path": "docs/AGENT_SETUP.md",
+      "bytes": 9233,
+      "sha256": "527bc5cfdf1c15c29ec89a284b753d675f0c956fc4cd62d5c50fb1f9bceb548c"
+    },
+    {
       "path": "docs/BILIBILI_DOM_ANALYSIS.md",
       "bytes": 28074,
       "sha256": "261e770b12a639aac44d9774920365e6a2fb8faa4698a7e11b268f94418b203c"
@@ -129,8 +134,8 @@
     },
     {
       "path": "docs/INTEGRATE_YOUR_TOOL.md",
-      "bytes": 12496,
-      "sha256": "7a8bbfb1ab52fef9d98e7af43e1ebd8eee885328205c54da467c077a00583d0e"
+      "bytes": 12704,
+      "sha256": "d38f4563d61e0c8ed3aaa94ba7b0173ce99511f1d70ae5125162216782979731"
     },
     {
       "path": "docs/INTEGRATION.md",
@@ -239,13 +244,23 @@
     },
     {
       "path": "screenshots/README.md",
-      "bytes": 2571,
-      "sha256": "bbbfbda28713f4de3e8143d01bd8bf5875184e9da9f3c5c12855ecadd7bb7fa5"
+      "bytes": 3940,
+      "sha256": "0bb18693eacd3712ffefd334e1241166c483e609aec1227df65d31f5f1596f1e"
     },
     {
       "path": "screenshots/popup-hero.png",
       "bytes": 58982,
       "sha256": "2b1316ccb89b73a42e839141489f575af973f76d5b91842f625d4634665785c2"
+    },
+    {
+      "path": "screenshots/popup-panel-1.png",
+      "bytes": 69914,
+      "sha256": "00bde7005b4acc8d66d8d056926f851e6e2cf5c5d548365cc2bd3f30b20721f4"
+    },
+    {
+      "path": "screenshots/popup-panel-2.png",
+      "bytes": 96906,
+      "sha256": "0c3fa56eccd4a11e9c90b6d779e70311fe1afef3d99b17cbe80f9bbf1acd814c"
     },
     {
       "path": "screenshots/popup.png",
@@ -774,8 +789,8 @@
     },
     {
       "path": "tools/public-docs.json",
-      "bytes": 600,
-      "sha256": "9b0144e82be908c3e148954ea19bf7002e3e42d85c335d23f87cb736f1396d44"
+      "bytes": 622,
+      "sha256": "f079a81ccde9c89452215a2e3342ed617bc1dc05b20b4473b8274161987467d7"
     },
     {
       "path": "tools/real-mp-guard-check.js",

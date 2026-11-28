@@ -1,6 +1,6 @@
-# PubKit
+<p align="center"><img src="plugin/assets/icon128.png" width="104" height="104" alt="PubKit logo"></p>
 
-<p align="center"><img src="plugin/assets/icon128.png" width="72" alt="PubKit 扩展图标"></p>
+# PubKit
 
 <p align="center"><b>把一份自包含 HTML 填进微信公众号、小红书与 X 的发布页；发布按钮始终由你按。</b></p>
 
@@ -13,6 +13,14 @@
 </p>
 
 <p align="center">官网：<a href="https://pubkit.dyxuuu.com/">https://pubkit.dyxuuu.com/</a></p>
+
+<p align="center">
+  <a href="screenshots/popup.png"><img src="screenshots/popup-hero.png" width="31%" alt="PubKit popup 首屏：目标平台选择与快速注入"></a>
+  <a href="screenshots/popup.png"><img src="screenshots/popup-panel-1.png" width="31%" alt="PubKit popup 中段：稿件文件拖拽与编辑器交互"></a>
+  <a href="screenshots/popup.png"><img src="screenshots/popup-panel-2.png" width="31%" alt="PubKit popup 下段：图片上传缓存与外部网页调起白名单"></a>
+</p>
+
+<p align="center"><sub>点任意一张看完整 popup 截图（1440×6348）</sub></p>
 
 ## 为什么 PubKit
 
@@ -48,6 +56,20 @@
 1. **加载扩展。** `chrome://extensions` → 开启「开发者模式」→「加载已解压的扩展程序」→ 完整包选 `extension/`，扩展 zip 选根目录带 `manifest.json` 的文件夹。
 2. **注册宿主。** 抄下扩展卡片上的 32 位扩展 ID，在完整包根目录运行下面的 `register.sh`。每台机器一次；Windows 在 Git Bash 里跑；注册后**完全退出浏览器再打开**。
 3. **安装 Skill。** 把 `skill/pubkit/` 整个目录放进你的 Skill 根目录，目录名保持 `pubkit`。
+
+**复制给 Agent：** 让 Agent 自己读安装说明并逐步执行。
+
+```text
+请读取 PubKit 的 Agent 配置说明并照做：
+https://raw.githubusercontent.com/du-yuxuan/pubkit/main/docs/AGENT_SETUP.md
+
+如果 raw 链接 404（仓库当前是 Private），改读本地源码仓库的 docs/AGENT_SETUP.md；如果你手里的完整包已包含该文件（v0.5.0 包尚未包含，main 分支下次打包才进），也可以直接读它；否则让我把内容贴给你。
+仓库：https://github.com/du-yuxuan/pubkit
+
+目标：把 skill/pubkit 安装到你的 Skill 目录，注册本机 native messaging 宿主，并一步步引导我加载 Chrome 扩展。扩展必须由我手动在 chrome://extensions 加载，不要尝试自动化或绕过；不要替我发布任何内容。
+```
+
+> 仓库当前是 Private：匿名/无权限读 raw 会 404。读不到时，把本地源码仓库（或已包含该文件的完整包）里的 `docs/AGENT_SETUP.md` 路径给 Agent，或直接把文件内容贴给它。完整配置步骤见 [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md)。
 
 ```bash
 # 每台机器一次：让浏览器能拉起本机宿主
@@ -160,7 +182,8 @@ Firefox / Safari 未适配。
 ## 更多文档
 
 [使用指南](docs/USER_GUIDE.md) · [接入你自己的工具](docs/INTEGRATE_YOUR_TOOL.md) ·
-[第三方网页接入](docs/INTEGRATION.md) · [投递协议](docs/PUBKIT_PROTOCOL.md) ·
+[Agent 配置说明](docs/AGENT_SETUP.md) · [第三方网页接入](docs/INTEGRATION.md) ·
+[投递协议](docs/PUBKIT_PROTOCOL.md) ·
 [辅助控件](docs/CONTROLS_ENVELOPE.md) · [隐私](PRIVACY.md) · [安全](SECURITY.md) ·
 [贡献](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)
 
