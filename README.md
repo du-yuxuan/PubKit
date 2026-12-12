@@ -66,6 +66,8 @@ https://raw.githubusercontent.com/du-yuxuan/pubkit/main/docs/AGENT_SETUP.md
 目标：把 skill/pubkit 安装到你的 Skill 目录，注册本机 native messaging 宿主，并一步步引导我加载 Chrome 扩展。扩展必须由我手动在 chrome://extensions 加载，不要尝试自动化或绕过；不要替我发布任何内容。
 ```
 
+完整配置步骤见 [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md)。
+
 ```bash
 # 每台机器一次：让浏览器能拉起本机宿主
 bash agent/register.sh --extension-id <扩展 ID>

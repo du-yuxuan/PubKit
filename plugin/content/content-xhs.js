@@ -228,6 +228,15 @@
   // @ 用户列表排除闸**（见 findSuggestion）。容器顺序就是优先级：先 topic-*，
   // 再通用 suggest。
   var TOPIC_CONTAINER_SELECTORS = [
+    // 2026-12-06 真机（小红书发布页，ego 浏览器实测）：联想面板是 tippy 弹层，
+    // 容器是 `#creator-editor-topic-container.items`，条目是 `.item > .name`
+    // （话题名带 #）+ `.num`（「702.7亿浏览」）。上面那批 topic-*/suggest 类名
+    // 在真机 DOM 里**一个都不在**——旧选择器全部落空，话题只留纯文本。
+    // `[data-tippy-root] .items` 是同一形状的改版兜底（tippy 换 id 时仍能命中）。
+    // 别放宽成 `[class*="topic"]`：页面常驻的 `recommend-topic-wrapper` 推荐话题
+    // 会误命中，点它等于把平台的推荐词塞进用户正文。
+    '#creator-editor-topic-container',
+    '[data-tippy-root] .items',
     '[class*="topic-dropdown" i]',
     '[class*="topic-popover" i]',
     '[class*="topic-list" i]',

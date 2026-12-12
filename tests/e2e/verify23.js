@@ -102,15 +102,29 @@ function pageScript(opts) {
   const preloaded = !!o.preloaded;       // 页面上已经有图（真机状态 B）：表单已渲染 + 预览区有缩略图
   const deadChange = !!o.deadChange;     // change 之后不长缩略图（真机隐藏 input 的行为）
   const hiddenInput = !!o.hiddenInput;   // 文件输入被改成隐藏节点、类名为空（真机状态 B）
+  // realSuggest：话题联想面板用 2026-12-06 真机形状——tippy 弹层（[data-tippy-root]）
+  // 里挂 `#creator-editor-topic-container.items`，条目是 `.item > .name`（名字带 #）
+  // + `.num`（「702.7亿浏览」）。旧假页那套 `#pubkit-suggest` 类名在真机上一个都不在，
+  // 所以旧用例能过、真机话题却只留纯文本。
+  // topicNoMatch：真机面板里**只放不匹配项**（tag=日常 时给「#日常文案」），
+  // 用来钉「面板开着也绝不点第一个」。
+  const realSuggest = !!o.realSuggest;
+  const topicNoMatch = !!o.topicNoMatch;
   return [
     '(function () {',
     '  var win = window;',
     '  win.__publishClicks = 0;',
+    '  win.__topicItemClicks = 0;',
+    '  win.__topicPanelShows = 0;',
+    '  win.__topicPanelLastCount = 0;',
+    '  win.__topicPanelFirstName = "";',
     '  var PROGRESSIVE = ' + (progressive ? 'true' : 'false') + ';',
     '  var VIDEO_TABS = ' + (videoTabs ? 'true' : 'false') + ';',
     '  var PRELOADED = ' + (preloaded ? 'true' : 'false') + ';',
     '  var DEAD_CHANGE = ' + (deadChange ? 'true' : 'false') + ';',
     '  var HIDDEN_INPUT = ' + (hiddenInput ? 'true' : 'false') + ';',
+    '  var REAL_SUGGEST = ' + (realSuggest ? 'true' : 'false') + ';',
+    '  var TOPIC_NO_MATCH = ' + (topicNoMatch ? 'true' : 'false') + ';',
     '  var fileInput = document.getElementById("pubkit-file");',
     '  var previewList = document.getElementById("pubkit-preview-list");',
     // 动态取元素：渐进模式下标题/正文/下拉/发布是上传后才创建的。
@@ -118,11 +132,43 @@ function pageScript(opts) {
     '  function suggestEl() { return document.getElementById("pubkit-suggest"); }',
     '  function publishEl() { return document.getElementById("pubkit-publish"); }',
     '  function refreshSuggest() {',
-    '    var body = bodyEl(), suggest = suggestEl();',
-    '    if (!body || !suggest) return;',
-    '    var list = suggest.querySelector("ul");',
+    '    var body = bodyEl();',
+    '    if (!body) return;',
     '    var t = body.textContent || "";',
     '    var m = /#([^\\s#]+)$/.exec(t);',
+    '    if (REAL_SUGGEST) {',
+    '      var tippy = document.getElementById("tippy-1");',
+    '      var box = document.getElementById("creator-editor-topic-container");',
+    '      if (!tippy || !box) return;',
+    '      if (!m) { tippy.hidden = true; return; }',
+    // 真机列表（2026-12-06 实测）：目标不在首位，首位是它的**前缀**
+    // （#旅行pov / #旅行）。这里照同形状造：先一条不匹配的「#X文案」，
+    // 再一条精确的「#X」；两条都带「#」开头与 .num 元数据，
+    // 正是 normalizeSuggestionName 要剥的形状。
+    '      var names = TOPIC_NO_MATCH ? [m[1] + "文案"] : [m[1] + "文案", m[1]];',
+    '      box.innerHTML = "";',
+    '      for (var i = 0; i < names.length; i++) {',
+    '        var item = document.createElement("div");',
+    '        item.className = i === 0 ? "item is-selected" : "item";',
+    '        var name = document.createElement("span");',
+    '        name.className = "name";',
+    '        name.textContent = "#" + names[i];',
+    '        var num = document.createElement("span");',
+    '        num.className = "num";',
+    '        num.textContent = i === 0 ? "702.7亿浏览" : "1.2亿浏览";',
+    '        item.appendChild(name);',
+    '        item.appendChild(num);',
+    '        box.appendChild(item);',
+    '      }',
+    '      tippy.hidden = false;',
+    '      win.__topicPanelShows++;',
+    '      win.__topicPanelLastCount = names.length;',
+    '      win.__topicPanelFirstName = "#" + names[0];',
+    '      return;',
+    '    }',
+    '    var suggest = suggestEl();',
+    '    if (!suggest) return;',
+    '    var list = suggest.querySelector("ul");',
     '    if (list) list.innerHTML = "";',
     '    if (!m) { suggest.hidden = true; return; }',
     '    var li = document.createElement("li");',
@@ -144,38 +190,61 @@ function pageScript(opts) {
     '    body.dispatchEvent(new win.Event("input", { bubbles: true }));',
     '    if (e.preventDefault) e.preventDefault();',
     '  });',
+    // 真机同形状（docs/XHS_DOM_ANALYSIS.md §3.4）：tiptap 的**原子节点**，
+    // data-topic 是 JSON（name = 话题名），可见文字 = #tag + 隐藏的「[话题]#」。
+    // content-xhs.js 的 topicChips 只认 `a.tiptap-topic[data-topic]`；这里若
+    // 只造一个 <span class="topic-chip">，实现会正确地判「纯文本不算话题」。
+    '  function makeTopicChip(name) {',
+    '    var chip = document.createElement("a");',
+    '    chip.className = "tiptap-topic";',
+    '    chip.setAttribute("data-topic", JSON.stringify({',
+    '      id: "t-" + name,',
+    '      name: name,',
+    '      link: "https://www.xiaohongshu.com/search_result?keyword=" + encodeURIComponent("#" + name),',
+    '      value: name',
+    '    }));',
+    '    chip.appendChild(document.createTextNode("#" + name));',
+    '    var hide = document.createElement("span");',
+    '    hide.className = "content-hide";',
+    '    hide.textContent = "[话题]#";',
+    '    chip.appendChild(hide);',
+    '    return chip;',
+    '  }',
+    // 把正文尾部正在输入的 #token 换成真机 chip（平台点击联想项的实际效果）。
+    '  function insertTopicChip(body, name) {',
+    '    var txt = body.textContent || "";',
+    '    var m = /#([^\\s#]+)$/.exec(txt);',
+    '    if (!m) return false;',
+    '    body.textContent = txt.slice(0, txt.length - m[0].length);',
+    '    body.appendChild(makeTopicChip(name));',
+    '    body.appendChild(document.createTextNode(" "));',
+    '    return true;',
+    '  }',
     '  document.addEventListener("click", function (e) {',
     '    var t = e.target;',
     '    if (!t || !t.closest) return;',
+    // 真机形状（2026-12-06）：联想条目是 #creator-editor-topic-container .item，
+    // 话题名在 .name（文本带 #），.num 是「702.7亿浏览」这类元数据。
+    '    var realItem = t.closest("#creator-editor-topic-container .item");',
+    '    if (realItem) {',
+    '      var bodyR = bodyEl();',
+    '      if (!bodyR) return;',
+    '      var nameEl = realItem.querySelector(".name");',
+    '      var rawName = (nameEl ? nameEl.textContent : realItem.textContent) || "";',
+    '      var topicName = rawName.replace(/^[#＃\\s]+/, "").replace(/\\s+$/, "");',
+    '      win.__topicItemClicks++;',
+    '      insertTopicChip(bodyR, topicName);',
+    '      var tippyEl = document.getElementById("tippy-1");',
+    '      if (tippyEl) tippyEl.hidden = true;',
+    '      bodyR.dispatchEvent(new win.Event("input", { bubbles: true }));',
+    '      return;',
+    '    }',
     '    var li = t.closest("#pubkit-suggest li");',
     '    if (li) {',
     '      var body = bodyEl(), suggest = suggestEl();',
     '      if (!body || !suggest) return;',
     '      var tag = li.getAttribute("data-tag") || li.textContent.trim();',
-    '      var txt = body.textContent || "";',
-    '      var m = /#([^\\s#]+)$/.exec(txt);',
-    '      if (m) {',
-    '        body.textContent = txt.slice(0, txt.length - m[0].length);',
-    // 真机同形状（docs/XHS_DOM_ANALYSIS.md §3.4）：tiptap 的**原子节点**，
-    // data-topic 是 JSON（name = 话题名），可见文字 = #tag + 隐藏的「[话题]#」。
-    // content-xhs.js 的 topicChips 只认 `a.tiptap-topic[data-topic]`；这里若
-    // 只造一个 <span class="topic-chip">，实现会正确地判「纯文本不算话题」。
-    '        var chip = document.createElement("a");',
-    '        chip.className = "tiptap-topic";',
-    '        chip.setAttribute("data-topic", JSON.stringify({',
-    '          id: "t-" + tag,',
-    '          name: tag,',
-    '          link: "https://www.xiaohongshu.com/search_result?keyword=" + encodeURIComponent("#" + tag),',
-    '          value: tag',
-    '        }));',
-    '        chip.appendChild(document.createTextNode("#" + tag));',
-    '        var hide = document.createElement("span");',
-    '        hide.className = "content-hide";',
-    '        hide.textContent = "[话题]#";',
-    '        chip.appendChild(hide);',
-    '        body.appendChild(chip);',
-    '        body.appendChild(document.createTextNode(" "));',
-    '      }',
+    '      insertTopicChip(body, tag);',
     '      suggest.hidden = true;',
     '      body.dispatchEvent(new win.Event("input", { bubbles: true }));',
     '      return;',
@@ -255,10 +324,19 @@ function pageScript(opts) {
     '    var host = document.getElementById("pubkit-form");',
     '    if (!host || host.getAttribute("data-rendered") === "1") return;',
     '    host.setAttribute("data-rendered", "1");',
+    // 真机形状（2026-12-06）：话题联想挂在 tippy 弹层里，容器
+    // `#creator-editor-topic-container.items`，条目 `.item > .name`（名字带 #）
+    // + `.num`。旧假页的 `#pubkit-suggest.suggest-list` 在真机 DOM 里不存在。
     '    host.innerHTML =',
     '      "<input id=\\"pubkit-title\\" class=\\"d-text\\" type=\\"text\\" placeholder=\\"填写标题\\" maxlength=\\"20\\">" +',
     '      "<div id=\\"pubkit-body\\" class=\\"ql-editor\\" contenteditable=\\"true\\"></div>" +',
-    '      "<div id=\\"pubkit-suggest\\" class=\\"suggest-list\\" hidden><ul></ul></div>" +',
+    '      (REAL_SUGGEST',
+    '        ? "<div data-tippy-root id=\\"tippy-1\\" hidden>"',
+    '          + "<div class=\\"tippy-box\\"><div class=\\"tippy-content\\">"',
+    '          + "<div data-v-3bde8448 range=\\"\\" text=\\"\\">"',
+    '          + "<div data-v-3bde8448 id=\\"creator-editor-topic-container\\" class=\\"items\\"></div>"',
+    '          + "</div></div></div></div>"',
+    '        : "<div id=\\"pubkit-suggest\\" class=\\"suggest-list\\" hidden><ul></ul></div>") +',
     '      "<button id=\\"pubkit-publish\\" type=\\"button\\">发布</button>";',
     '    host.hidden = false;',
     '  }',
@@ -301,6 +379,52 @@ const XHS_PUBLISH_HTML = [
   '<script>' + pageScript({ progressive: true }) + '</script>',
   '</body></html>'
 ].join('\n');
+
+// 2026-12-06 真机形状的话题联想面板（ego 浏览器实测 XHS 发布页）：
+//
+//   <div data-tippy-root id="tippy-1">
+//     <div class="tippy-box"><div class="tippy-content">
+//       <div data-v-3bde8448 range="…" text="#日常">
+//         <div id="creator-editor-topic-container" class="items">
+//           <div class="item is-selected">
+//             <span class="name">#日常文案</span><span class="num">702.7亿浏览</span>
+//           </div>
+//           <div class="item"><span class="name">#日常</span>…</div>
+//
+// 旧假页的 `#pubkit-suggest.suggest-list` 在真机 DOM 里**一个类名都不在**，
+// 所以旧用例全过、真机话题却只留纯文本。这一页专钉新容器选择器；
+// pageScript({ realSuggest:true }) 在输入 #token 时把面板渲染成上面的形状，
+// 首位故意放不匹配的「#X文案」（真机 #旅行 也不在首位）。
+function xhsTippyHtml(opts) {
+  const o = opts || {};
+  return [
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>小红书创作中心</title>',
+    '<style>body{margin:0;font-family:system-ui,sans-serif;background:#f7f8fa}',
+    '#pubkit-body{min-height:180px;white-space:pre-wrap;background:#fff;border:1px solid #eee;padding:8px}',
+    '.upload-area{margin:12px 0}.upload-preview-list img{width:40px;height:40px;object-fit:cover;margin-right:4px}',
+    '.tippy-box{background:#fff;border:1px solid #eee;padding:4px 0}',
+    '#creator-editor-topic-container .item{display:block;padding:6px 10px;cursor:pointer}',
+    '#creator-editor-topic-container .name{color:#13386c}',
+    '#creator-editor-topic-container .num{color:#999;margin-left:8px;font-size:12px}',
+    '</style></head><body>',
+    '<div class="publish-root">',
+    '  <div class="upload-area">',
+    '    <p>上传图片，或写文字生成图片</p>',
+    '    <input id="pubkit-file" type="file" accept=".jpg,.jpeg,.png,.webp" multiple>',
+    '    <div id="pubkit-preview-list" class="upload-preview-list"></div>',
+    '  </div>',
+    '  <div id="pubkit-form" hidden></div>',
+    '</div>',
+    '<script>' + pageScript({
+      progressive: true,
+      realSuggest: true,
+      topicNoMatch: !!o.topicNoMatch
+    }) + '</script>',
+    '</body></html>'
+  ].join('\n');
+}
+const XHS_TIPPY_HTML = xhsTippyHtml({});
+const XHS_TIPPY_NOMATCH_HTML = xhsTippyHtml({ topicNoMatch: true });
 
 // 「上传视频」tab 优先的落地页：模型 URL 的 ?target=image 万一失效时的样子——
 // 默认停在视频 tab（只有视频上传区 + 视频文件输入，没有标题/正文），
@@ -641,6 +765,18 @@ async function main() {
       res.end(XHS_DEADCHANGE_HTML);
       return;
     }
+    // 2026-12-06 真机话题面板形状（tippy 弹层）。nomatch 必须在 tippy 之前匹配，
+    // 且两者都要在通用 xhs 分支之前。
+    if (url.indexOf('xhs') >= 0 && url.indexOf('tippy-nomatch') >= 0) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(XHS_TIPPY_NOMATCH_HTML);
+      return;
+    }
+    if (url.indexOf('xhs') >= 0 && url.indexOf('tippy') >= 0) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(XHS_TIPPY_HTML);
+      return;
+    }
     if (url.indexOf('xhs') >= 0) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(XHS_PUBLISH_HTML);
@@ -729,6 +865,127 @@ async function main() {
     check('①：重复到达后发布按钮依然没点', st2.publishClicks === 0, st2.publishClicks);
 
     check('①：小红书页无脚本异常', errors.length === 0, errors.join(' | '));
+    await page.close();
+  }
+
+  // ══════════════════════════════════════════════════════
+  // ⑩ 小红书真机话题面板（2026-12-06）：tippy 弹层
+  //    [data-tippy-root]#tippy-1 > … > #creator-editor-topic-container.items
+  //      > .item > .name（名字带 #）+ .num（「702.7亿浏览」）
+  //
+  // 旧的 #pubkit-suggest.suggest-list 类名在真机 DOM 里一个都不在——这正是
+  // 「① 全绿、真机话题却只留纯文本」的原因。⑩-A 钉新容器能被找到、且只点
+  // 精确匹配那条；⑩-B 钉面板开着时也**绝不点第一个**（纯文本不算话题）。
+  // ══════════════════════════════════════════════════════
+  console.log('--- ⑩ 小红书真机话题面板（tippy）---');
+  {
+    const { page, realm, errors } = await openPage('https://' + XHS_HOST + '/xhs/publish/tippy');
+    const mounted = await waitPanel(page, p => p.hasRoot, 20000);
+    check('⑩-A：面板挂上了', !!mounted && mounted.hasRoot, JSON.stringify(mounted));
+    check('⑩-A：面板标成小红书平台', !!(mounted && mounted.platform === 'xhs'), mounted && mounted.platform);
+
+    const tabId = await realmEval(realm,
+      'new Promise(function(res){try{chrome.runtime.sendMessage({type:"whoAmI"},function(r){res(r&&r.tabId)})}catch(e){res(null)}})',
+      15000);
+    check('⑩-A：拿到本页 tabId', typeof tabId === 'number', String(tabId));
+
+    const wrote = await writeSlot(realm, tabId, 'xhs', {
+      html: '真机面板下的正文',
+      title: '真机面板',
+      tags: ['日常'],
+      images: [{ url: 'https://' + XHS_HOST + '/img/one.png' }],
+      draftId: 'd-xhs-tippy'
+    });
+    check('⑩-A：产物槽写进去了', wrote === 'ok', String(wrote));
+
+    const done = await waitPanel(page, p => p.status === '已填好，待发布', 40000);
+    check('⑩-A：面板显示「已填好，待发布」', !!done && done.status === '已填好，待发布',
+      done ? JSON.stringify(done) : 'null');
+
+    const st = await readPage(page);
+    console.log('  page: ' + JSON.stringify(st));
+    // 先让假页自证面板真的是真机形状（否则这组只是在重复 ①）。
+    const dom = await page.evaluate(() => {
+      const root = document.querySelector('[data-tippy-root]#tippy-1');
+      const box = document.getElementById('creator-editor-topic-container');
+      return {
+        tippy: !!root,
+        itemsClass: box ? box.className : null,
+        names: box ? Array.prototype.map.call(box.querySelectorAll('.item .name'), n => n.textContent) : [],
+        nums: box ? box.querySelectorAll('.item .num').length : 0,
+        itemClicks: window.__topicItemClicks || 0,
+        panelShows: window.__topicPanelShows || 0,
+        panelLastCount: window.__topicPanelLastCount || 0,
+        panelFirstName: window.__topicPanelFirstName || ''
+      };
+    });
+    check('⑩-A：假页确实是真机形状（[data-tippy-root]#tippy-1 + #creator-editor-topic-container.items）',
+      dom.tippy && dom.itemsClass === 'items', JSON.stringify(dom));
+    check('⑩-A：面板开过、2 条建议、首位是带 # 的不匹配项（#日常文案）',
+      dom.panelShows >= 1 && dom.panelLastCount === 2 && dom.panelFirstName === '#日常文案'
+      && dom.names[0] === '#日常文案' && dom.names[1] === '#日常' && dom.nums === 2,
+      JSON.stringify(dom));
+    check('⑩-A：只点了精确匹配那一条（__topicItemClicks = 1）', dom.itemClicks === 1, dom.itemClicks);
+
+    // 核心回归：真机形状下落成唯一真实 chip，name 精确等于目标 tag。
+    check('⑩-A：话题落成唯一真实 chip（a.tiptap-topic[data-topic]，name 精确=日常）',
+      st.chips.length === 1 && st.chips[0] === '日常', JSON.stringify(st.chips));
+    // 反向守门：首位的「#日常文案」既不能被点成 chip，也不能留在正文。
+    check('⑩-A：首位不匹配项没有被点进正文（正文与 chip 都不含「日常文案」）',
+      (st.bodyText || '').indexOf('日常文案') < 0 && st.chips.indexOf('日常文案') < 0,
+      JSON.stringify(st));
+    check('⑩-A：发布按钮点击计数 = 0（绝不代发）', st.publishClicks === 0, st.publishClicks);
+    check('⑩-A：真机面板页无脚本异常', errors.length === 0, errors.join(' | '));
+    await page.close();
+  }
+  {
+    const { page, realm, errors } = await openPage('https://' + XHS_HOST + '/xhs/publish/tippy-nomatch');
+    const mounted = await waitPanel(page, p => p.hasRoot, 20000);
+    check('⑩-B：面板挂上了', !!mounted && mounted.hasRoot, JSON.stringify(mounted));
+
+    const tabId = await realmEval(realm,
+      'new Promise(function(res){try{chrome.runtime.sendMessage({type:"whoAmI"},function(r){res(r&&r.tabId)})}catch(e){res(null)}})',
+      15000);
+    check('⑩-B：拿到本页 tabId', typeof tabId === 'number', String(tabId));
+
+    const wrote = await writeSlot(realm, tabId, 'xhs', {
+      html: '不匹配面板下的正文',
+      title: '不匹配面板',
+      tags: ['日常'],
+      images: [{ url: 'https://' + XHS_HOST + '/img/one.png' }],
+      draftId: 'd-xhs-tippy-nomatch'
+    });
+    check('⑩-B：产物槽写进去了', wrote === 'ok', String(wrote));
+
+    const done = await waitPanel(page, p => p.status === '填入失败，可重试', 40000);
+    check('⑩-B：面板如实报「填入失败，可重试」（不是已填好）',
+      !!done && done.status === '填入失败，可重试', done ? JSON.stringify(done) : 'null');
+
+    const st = await readPage(page);
+    console.log('  page: ' + JSON.stringify(st));
+    const dom = await page.evaluate(() => {
+      const root = document.querySelector('[data-tippy-root]#tippy-1');
+      const box = document.getElementById('creator-editor-topic-container');
+      return {
+        tippy: !!root,
+        names: box ? Array.prototype.map.call(box.querySelectorAll('.item .name'), n => n.textContent) : [],
+        itemClicks: window.__topicItemClicks || 0,
+        panelShows: window.__topicPanelShows || 0,
+        panelLastCount: window.__topicPanelLastCount || 0,
+        panelFirstName: window.__topicPanelFirstName || ''
+      };
+    });
+    check('⑩-B：面板开着，但只有 1 条不匹配项（#日常文案）',
+      dom.tippy && dom.panelShows >= 1 && dom.panelLastCount === 1
+      && dom.panelFirstName === '#日常文案' && dom.names.length === 1,
+      JSON.stringify(dom));
+    check('⑩-B：不匹配项一次都没点（__topicItemClicks = 0，绝不点第一个）',
+      dom.itemClicks === 0, dom.itemClicks);
+    // 纯文本不算话题：正文里留着 #日常，但没有真实 chip。
+    check('⑩-B：没有真实 chip（纯文本 #日常 不算话题）', st.chips.length === 0, JSON.stringify(st.chips));
+    checkTrue('⑩-B：正文里保留纯文本 #日常', (st.bodyText || '').indexOf('#日常') >= 0, st.bodyText);
+    check('⑩-B：发布按钮点击计数 = 0（绝不代发）', st.publishClicks === 0, st.publishClicks);
+    check('⑩-B：不匹配面板页无脚本异常', errors.length === 0, errors.join(' | '));
     await page.close();
   }
 
