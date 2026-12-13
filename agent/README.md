@@ -2,15 +2,25 @@
 
 Agent 与浏览器插件之间的协议通道运行在本机 Node 进程中：Chrome 按需拉起该进程，宿主将 `~/.pubkit/spool/` 中的稿件转发至扩展端口，待扩展返回 ack 后再删除对应文件。
 
-```
+```text
 Agent（skill push）  →  ~/.pubkit/spool/*.json  →  native-host.mjs  →  扩展 service worker
 ```
 
+## 本文适合谁 / 读完你会做什么
+
+你是零基础用户。读完你会加载扩展、拿到扩展 ID、注册宿主，并确认 PubKit 能用；也会知道扩展 ID 在哪里，以及本地图片为什么要打开「允许访问 file 网址」。
+
 ## 安装（三步）
 
-1. **加载已解压扩展**：打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」；源码仓库选择 `plugin/`，完整包选择 `extension/`。
-2. **获取扩展 ID**：可通过 popup 中的「复制接入代码」获取，或在 `chrome://extensions` 的扩展卡片中查看。注册宿主后，宿主也会自动将 ID 写入 `~/.pubkit/extension-id`（详见下文「扩展 ID 发现」）。
-3. **注册宿主**：
+### 第 1 步：加载已解压扩展
+
+打开 `chrome://extensions`，开启「开发者模式」，点击「加载已解压的扩展程序」；源码仓库选择 `plugin/`，完整包选择 `extension/`。
+
+### 第 2 步：获取扩展 ID
+
+可通过 popup 中的「复制接入代码」获取，或在 `chrome://extensions` 的扩展卡片中查看。注册宿主后，宿主也会自动将 ID 写入 `~/.pubkit/extension-id`（详见下文「扩展 ID 发现」）。
+
+### 第 3 步：注册宿主
 
 ```bash
 bash agent/register.sh --extension-id <扩展 ID>
@@ -21,6 +31,10 @@ bash agent/register.sh --extension-id <扩展 ID>
 **Windows 的注册方式不同**（注册表 + `.cmd` shim），同一脚本会自动分流处理，详见下文「Windows」一节。
 
 **重装或迁移后需重新执行**：manifest 中的 `path` 指向 `本机宿主目录/pubkit-host-<slug>.sh`（Windows 为 `pubkit-host-<slug>.cmd`），其中固化了 `node` 的绝对路径；更换机器、切换 Node 版本或移动仓库位置后，重跑一次即可刷新。
+
+## 下一步
+
+读完这份说明，看 [扩展 ID 发现](#扩展-id-发现extension-id) 与 [卸载](#卸载)。需要继续装、或排障结束后重跑验收，回到 [安装（三步）](#安装三步) 按编号做一遍安装顺序；要清理宿主时看 [卸载](#卸载)。
 
 ## Windows（注册表 + .cmd shim）
 
@@ -78,10 +92,6 @@ powershell.exe -NoProfile -Command "
 # 3) 完全退出浏览器，再重新打开
 ```
 
-### 卸载
-
-Windows 卸载请参见下文「卸载」一节（`bash agent/register.sh --unregister`）。
-
 ## 扩展 ID 发现（`~/.pubkit/extension-id`）
 
 本地软件或 Agent 无需让用户手动前往 `chrome://extensions` 复制 32 位 ID：宿主会在扩展建立连接时自动将其写入约定文件。两条发现路径均写入同一组文件：
@@ -107,6 +117,8 @@ Windows 卸载请参见下文「卸载」一节（`bash agent/register.sh --unre
 稿件中的本地图片（封面、正文图）使用**绝对路径**，由扩展直接通过 `fetch` 读取。浏览器默认禁止扩展访问 `file://` 网址，因此需在 `chrome://extensions` 中为本扩展开启一次「允许访问 file 网址」。未开启时本地图片会读取失败，稿件中将附带提示，不会静默丢图。
 
 ## 卸载
+
+卸载分两种：Windows 走 `bash agent/register.sh --unregister`（与上文「Windows」一节用的是同一个脚本），macOS / Linux 手动删文件：
 
 - **Windows**：执行 `bash agent/register.sh --unregister`，将删除各浏览器的注册表键（仅删除 `com.pubkit.agent` 子键，以免误删同一 `NativeMessagingHosts` 下的其他宿主）以及生成的 `本机宿主目录/*.cmd` / `*.json`。
 - **macOS / Linux**：删除各浏览器目录下的 `com.pubkit.agent.json`（位于 `~/Library/Application Support/<浏览器>/NativeMessagingHosts/`）以及 `本机宿主目录/pubkit-host-*.sh`。

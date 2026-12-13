@@ -2,7 +2,7 @@
 
 # PubKit
 
-<p align="center"><b>把一份自包含 HTML 填进微信公众号、小红书与 X 的发布页；发布按钮始终由你按。</b></p>
+<p align="center"><b>面向 AI Agent 与内容工作流的多平台投递工具：把自包含 HTML 按平台规范解析、处理素材并注入微信公众号、小红书与 X 发布编辑器。</b></p>
 
 <p align="center">
   <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-07C160">
@@ -26,7 +26,7 @@
 
 - **一份 HTML，三个平台。** 同一份自包含 HTML（样式内联、图片已带入）可以投到微信公众号、小红书和 X，不必为每个平台重做一套排版。
 - **只填不发。** 扩展把标题、正文、图片与话题填进发布页就停；「发布 / 发表 / 群发 / Post」永远由你自己点。
-- **本地运行。** 扩展、宿主与 CLI 都在本机运行，PubKit 没有自己的服务器；稿件不经过任何 PubKit 服务端，也不保存平台凭据。
+- **账号凭证不离开本机。** 扩展、宿主与 CLI 都在本机运行，PubKit 没有自己的服务器；稿件不经过任何 PubKit 服务端，也不保存账号、密码、Cookie、token。
 
 它不生成排版，也不限制稿件来源——网页、编辑器、脚本或 Agent 产出的自包含 HTML 都可以交给它。
 **mpdesign** 是独立的公众号排版产品，属于可选上游，不随 PubKit 发布，也不在下载包里。
@@ -43,7 +43,7 @@
 | --- | --- |
 | [PubKit 0.5.0 完整包](https://github.com/du-yuxuan/pubkit/releases/latest/download/PubKit-0.5.0-complete.zip)（推荐） | Release 页标签「完整包」，文件名为 `PubKit-0.5.0-complete.zip`。含浏览器扩展、Skill、宿主、文档与安装说明，一次装齐。 |
 | [浏览器扩展 zip](https://github.com/du-yuxuan/pubkit/releases/latest/download/pubkit-extension-0.5.0.zip) | 只有扩展。解压后用开发者模式加载，不提供 `.crx`，也没有应用商店版本。 |
-| [Skill zip](https://github.com/du-yuxuan/pubkit/releases/latest/download/pubkit-skill-0.5.0.zip) | 只有投递 Skill，供 Agent / CLI 用户使用。解压到 `<Skill 根目录>/pubkit`；宿主只在完整包里。 |
+| [Skill zip](https://github.com/du-yuxuan/pubkit/releases/latest/download/pubkit-skill-0.5.0.zip) | 只有投递 Skill，供 Agent / CLI 使用者使用。解压到 `<Skill 根目录>/pubkit`；宿主只在完整包里。 |
 | [安装说明](https://github.com/du-yuxuan/pubkit/releases/latest/download/INSTALL.md) | Release 页标签「安装说明」，文件名为 `INSTALL.md`；完整包内仍为 `安装说明.md`。 |
 | [SHA256SUMS](https://github.com/du-yuxuan/pubkit/releases/latest/download/SHA256SUMS.txt) | 三个 zip 的校验和，下载后可核对。 |
 
@@ -51,7 +51,7 @@
 
 ## 由 Agent 开始
 
-完整包（推荐）解压后包含 `extension/`、`agent/`、`skill/pubkit/` 与 `docs/`。三步装好：
+完整包（推荐）解压后包含 `extension/`、`agent/`、`skill/pubkit/` 与 `docs/`。直接克隆源码时，扩展目录是 `plugin/`。三步装好：
 
 1. **加载扩展。** `chrome://extensions` → 开启「开发者模式」→「加载已解压的扩展程序」→ 完整包选 `extension/`，扩展 zip 选根目录带 `manifest.json` 的文件夹。
 2. **注册宿主。** 抄下扩展卡片上的 32 位扩展 ID，在完整包根目录运行下面的 `register.sh`。每台机器一次；Windows 在 Git Bash 里跑；注册后**完全退出浏览器再打开**。
@@ -66,7 +66,10 @@ https://raw.githubusercontent.com/du-yuxuan/pubkit/main/docs/AGENT_SETUP.md
 目标：把 skill/pubkit 安装到你的 Skill 目录，注册本机 native messaging 宿主，并一步步引导我加载 Chrome 扩展。扩展必须由我手动在 chrome://extensions 加载，不要尝试自动化或绕过；不要替我发布任何内容。
 ```
 
-完整配置步骤见 [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md)。
+完整配置步骤见 [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md)。日常怎么用（三条投递路径、三平台差异、常见故障）见 [docs/USAGE.md](docs/USAGE.md)。
+
+<details>
+<summary>给开发者与 CLI 使用者</summary>
 
 ```bash
 # 每台机器一次：让浏览器能拉起本机宿主
@@ -82,6 +85,8 @@ node skill/pubkit/cli.js publish out/article.html --platform xhs \
 # 看 spool 里还剩哪些稿 + 最近回执到哪一步
 node skill/pubkit/cli.js status
 ```
+
+</details>
 
 给 Agent 的指令可以只说结果，例如：
 
@@ -111,7 +116,7 @@ Agent 调 `publish` 写 spool，宿主把稿件转给扩展，扩展打开对应
 | --- | --- | --- |
 | Agent | 把 `skill/pubkit` 放进 Skill 目录，让 Agent 调 `publish` | 本文「由 Agent 开始」 |
 | 本地 CLI / 脚本 | 直接调用 `node skill/pubkit/cli.js publish`，或按 v2 约定写 spool | [docs/INTEGRATE_YOUR_TOOL.md](docs/INTEGRATE_YOUR_TOOL.md) |
-| 自己的网页 / 桌面工具 | `chrome.runtime.sendMessage` 发 `pubkit:deliver`，由用户授权来源 | [docs/INTEGRATE_YOUR_TOOL.md](docs/INTEGRATE_YOUR_TOOL.md) |
+| 自己的网页 / 桌面工具 | 网页用 `chrome.runtime.sendMessage` 发 `pubkit:deliver`，由你授权来源；本地软件写 spool | 网页看 [docs/INTEGRATION.md](docs/INTEGRATION.md)；本地 CLI / 脚本看 [docs/INTEGRATE_YOUR_TOOL.md](docs/INTEGRATE_YOUR_TOOL.md) |
 
 CMS 或排版工具产出的自包含 HTML 也走同一条投递链路：正文用 `<!--pv-body-->` 圈住，目标平台写进 `<meta name="pubkit-platform">`。完整导航与边界见 [接入你自己的工具](docs/INTEGRATE_YOUR_TOOL.md)。
 

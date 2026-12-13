@@ -1,10 +1,10 @@
 {
   "name": "PubKit public export",
   "version": "0.5.0",
-  "exportedAt": "2026-12-12T01:47:27.625Z",
+  "exportedAt": "2026-12-13T01:10:32.285Z",
   "totals": {
-    "files": 159,
-    "bytes": 3643132
+    "files": 160,
+    "bytes": 3669390
   },
   "files": [
     {
@@ -84,8 +84,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 12186,
-      "sha256": "c210dc0f9ab80ad9f376d32c4fe915f4816d0681525a8d8b6587d75b326f5531"
+      "bytes": 12633,
+      "sha256": "442df3998992fa8932aacf09e64c9b8c110233e156ef969492f9400361f2371c"
     },
     {
       "path": "SECURITY.md",
@@ -99,8 +99,8 @@
     },
     {
       "path": "agent/README.md",
-      "bytes": 9136,
-      "sha256": "572868a40dd7b2e1f937ab06acece4b255dbab9ee8a94142220733d033976e24"
+      "bytes": 9762,
+      "sha256": "eff6f5b75877c030387afb8d391fdbec945d1ecccfe5971ba8bfb7c7a21f7c92"
     },
     {
       "path": "agent/native-host.mjs",
@@ -114,8 +114,8 @@
     },
     {
       "path": "docs/AGENT_SETUP.md",
-      "bytes": 8680,
-      "sha256": "334fab5b5e9c34a02592e80caf3eaf5bc0218143173f71e87ed129bef751e5b4"
+      "bytes": 10292,
+      "sha256": "45a013f87c75908fe19ac897fb7e534f739d066b47247501837fdf903a7bffaf"
     },
     {
       "path": "docs/BILIBILI_DOM_ANALYSIS.md",
@@ -134,8 +134,8 @@
     },
     {
       "path": "docs/INTEGRATE_YOUR_TOOL.md",
-      "bytes": 12704,
-      "sha256": "d38f4563d61e0c8ed3aaa94ba7b0173ce99511f1d70ae5125162216782979731"
+      "bytes": 15861,
+      "sha256": "e2009d629778cdf65d4009703bcfe312929f527e9fcbbd81427a17860233f780"
     },
     {
       "path": "docs/INTEGRATION.md",
@@ -151,6 +151,11 @@
       "path": "docs/REAL_DOM_PROBE.md",
       "bytes": 24082,
       "sha256": "b73acdde11ace4efd53233152d2569af386caf6bd2237e22382799fd28dda291"
+    },
+    {
+      "path": "docs/USAGE.md",
+      "bytes": 18581,
+      "sha256": "725a504a3032b0a7ac7d4ac62d01961ee91dacdbf7406ea98dcddce9592ffe4a"
     },
     {
       "path": "docs/USER_GUIDE.md",
@@ -274,8 +279,8 @@
     },
     {
       "path": "skill/pubkit/SKILL.md",
-      "bytes": 17559,
-      "sha256": "929066486371e2c63749cb4f9d448442a665a0c2da87feb694ec807407dda958"
+      "bytes": 19378,
+      "sha256": "58cf51c8a80db9d9a42c3d2e92833fcdf4ba3e730dc7f9255955d0906f1eeab2"
     },
     {
       "path": "skill/pubkit/cli.js",
@@ -789,8 +794,8 @@
     },
     {
       "path": "tools/public-docs.json",
-      "bytes": 622,
-      "sha256": "f079a81ccde9c89452215a2e3342ed617bc1dc05b20b4473b8274161987467d7"
+      "bytes": 638,
+      "sha256": "3a7caf8cbc0287451a938d5f719245c34b91063b0c5ceaa12aa3b46e2fd20fe8"
     },
     {
       "path": "tools/real-mp-guard-check.js",

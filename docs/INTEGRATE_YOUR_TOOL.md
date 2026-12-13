@@ -1,11 +1,25 @@
 # 接入你自己的工具
 
+PubKit 是本地多平台内容投递与填入工具：把单份自包含 HTML 按平台规范解析、处理素材并映射到微信公众号、小红书、X 发布编辑器。
+
+本文只讲本地 CLI / 脚本接入；第三方网页接入请看 INTEGRATION.md。
+
+只填不发；超限只提示，不静默截断；不保存账号、密码、Cookie、token；扩展必须你手动加载；不代登录。
+
+本文适合谁：要把自己的 Agent、脚本、网页或 CMS 接到 PubKit 的开发者。
+
+读完你会做什么：选一条路径、跑通最小示例、按字段表核对载荷、按错误码排查、按验收清单确认结果。
+
+先记住六个词：扩展（也叫插件）是加载进浏览器的 PubKit 页面桥；宿主是扫描 spool 的本地进程；Skill 是给 Agent 的投递命令集；spool 是稿件队列；回执记录注入结果；发布页是平台里真正点发布按钮的页面。
+
 > 这份文档是**导航**，不是第二套协议：它只回答「我的工具该走哪条路、看哪份文档」。
 > 字段、帧格式、错误码、平台上限的权威定义在
 > [`PUBKIT_PROTOCOL.md`](PUBKIT_PROTOCOL.md) 与 [`INTEGRATION.md`](INTEGRATION.md)。
-> 三平台**只填不发**：发布按钮永远由用户在发布页上点。
+> 三平台**只填不发**：发布按钮永远由你在发布页上点。
 
-## 先选一条路
+你会得到什么：四条路径的入口与必读文档。
+
+前提：先按工具类型选一条，不要混用。
 
 | 你的工具 | 走哪条路 | 从哪读起 |
 | --- | --- | --- |
@@ -16,6 +30,10 @@
 
 一张图看清所有路径：
 
+你会得到什么：每条路径的终点。
+
+前提：路径可以不同，终点必须相同。
+
 ```
 Agent / CLI / 脚本 ──publish──→ ~/.pubkit/spool/*.json ──宿主──→ 扩展 ──→ 发布页
 CMS / 排版工具 ──自包含 HTML──→ publish（或拖拽 / 预览页按钮）──→ 同上
@@ -24,6 +42,8 @@ CMS / 排版工具 ──自包含 HTML──→ publish（或拖拽 / 预览页
 
 所有路径最终都停在同一个地方：**内容填好，发布由人点**。
 
+最小示例按三条主路径组织：Agent、CLI、网页。CMS 示例放在最后，用它生成前三条路径需要的 HTML。
+
 > 想让 Agent 自己完成安装：把 [AGENT_SETUP.md](AGENT_SETUP.md) 的 raw URL 或本地路径
 > 交给它；里面有分步命令、停止条件与完成判据。
 
@@ -31,7 +51,15 @@ CMS / 排版工具 ──自包含 HTML──→ publish（或拖拽 / 预览页
 
 ## 由 Agent 开始
 
+你会得到什么：Agent 用 Skill 完成一次投递。
+
+前提：Agent 能执行 bash 命令；扩展已由你手动加载；宿主已注册。扩展必须由你手动加载到浏览器，程序不能代劳。
+
 ### 1. 装齐三件套
+
+你会得到什么：完整包解压后的四个目录。
+
+前提：下载并解压完整包。
 
 完整包（`PubKit-0.5.0-complete.zip`）解压后：
 
@@ -46,6 +74,10 @@ CMS / 排版工具 ──自包含 HTML──→ publish（或拖拽 / 预览页
 
 ### 2. 注册宿主（每台机器一次）
 
+你会得到什么：Agent / CLI 与浏览器扩展之间的通道。
+
+前提：扩展卡片上的扩展 ID 已抄好。
+
 先在 `chrome://extensions` 抄下扩展卡片上的 32 位扩展 ID，然后在完整包根目录运行：
 
 ```bash
@@ -59,14 +91,22 @@ bash agent/register.sh --extension-id <扩展 ID>
 
 ### 3. 体检
 
+你会得到什么：宿主注册、spool 可写、回执目录的检查结果。
+
+前提：命令在完整包根目录执行。
+
 ```bash
 node skill/pubkit/cli.js doctor
 ```
 
-`doctor` 是**只读**检查：宿主注册没、spool 目录能不能写、回执目录在不在。它不会替用户注册，
+`doctor` 是**只读**检查：宿主注册没、spool 目录能不能写、回执目录在不在。它不会替你注册，
 退出码 `1` 表示有待处理项。
 
 ### 4. 投递
+
+你会得到什么：一份写进 spool 的稿件。
+
+前提：正文 HTML 已准备好。
 
 ```bash
 node skill/pubkit/cli.js publish out/article.html --platform wechat
@@ -76,9 +116,13 @@ node skill/pubkit/cli.js publish --spec spec.json --platform x
 ```
 
 `publish` 组装 spool v2 稿件并原子写入 `~/.pubkit/spool/`；宿主扫到后转给扩展，扩展按平台
-打开发布页并填入标题 / 正文 / 图片 / 话题。**停在这里**——发布由用户在页面上自己点。
+打开发布页并填入标题 / 正文 / 图片 / 话题。**停在这里**——发布由你在页面上自己点。
 
 ### 5. 给 Agent 的指令示例
+
+你会得到什么：一条可以直接发给 Agent 的指令。
+
+前提：Agent 已装好 Skill 与宿主。
 
 > 把 `out/article.html` 投到小红书，标题不超过 20 字，话题「效率工具」。只填不发，投完把回执告诉我。
 
@@ -89,6 +133,10 @@ Agent 侧要做的是：
 3. 用 `status` 与回执确认到哪一步，不要把「已开页」说成「已填入」。
 
 ### 6. 回执怎么读
+
+你会得到什么：区分「已受理」和「正文已填入」的判据。
+
+前提：宿主已注册，回执目录可读。
 
 ```bash
 node skill/pubkit/cli.js status
@@ -101,13 +149,21 @@ node skill/pubkit/cli.js status
 | 同一份回执的 `injected` | 正文真的填进发布页了。 |
 | 同一份回执的 `inject_failed` | 填入失败，`detail` 里有原因。 |
 
-判断成没成看回执，不要看 spool 文件在不在。宿主没注册时没有回执，只能让用户在发布页上确认。
+判断成没成看回执，不要看 spool 文件在不在。宿主没注册时没有回执，只能让你在发布页上确认。
 
 ---
 
 ## 从 CLI / 脚本接入
 
+你会得到什么：不依赖 Agent 的命令行接入方式。
+
+前提：本机有 Node；命令在完整包根目录执行。
+
 ### 最省事的做法：调用现成 CLI
+
+你会得到什么：投递、状态、体检三类命令。
+
+前提：正文 HTML 已准备好。
 
 ```bash
 # 投递一篇 HTML
@@ -147,6 +203,10 @@ node skill/pubkit/cli.js doctor
 
 ### 自己写 spool：只适用于没有 Node / 想完全自控的脚本
 
+你会得到什么：直接落盘的稿件文件与回执位置。
+
+前提：脚本能写本地文件，并已读完协议第二节。
+
 按 [`PUBKIT_PROTOCOL.md`](PUBKIT_PROTOCOL.md) 第二节的 v2 字段写
 `~/.pubkit/spool/<id>-<platform>.json`，图片放 `assets/<id>/`。两条硬约定：
 
@@ -159,7 +219,15 @@ node skill/pubkit/cli.js doctor
 
 ## 从网页 / 桌面工具接入
 
+你会得到什么：网页消息路径与本地软件路径。
+
+前提：网页来源已进白名单；本地软件能运行 Chromium 或写 spool。
+
 ### 网页：`pubkit:deliver`
+
+你会得到什么：网页调用扩展的最小代码。
+
+前提：扩展 ID 已知，来源已进 popup 白名单。
 
 网页只能调用一种消息：
 
@@ -184,7 +252,7 @@ chrome.runtime.sendMessage(EXTENSION_ID, {
 
 四条硬边界：
 
-1. **用户先授权来源。** 扩展 popup 的「外部网页调起」区维护运行时白名单；默认空白名单 = 谁都不许调起。
+1. **你先授权来源。** 扩展 popup 的「外部网页调起」区维护运行时白名单；默认空白名单 = 谁都不许调起。
 2. **载荷 ≤ 8MB。** 判据是 `JSON.stringify(payload)` 的 UTF-8 字节数；超限直接拒，不截断。
 3. **响应是异步的。** 用回调接，并处理 `chrome.runtime.lastError`。成功响应只有 `{ok:true, id, state}`，`queued` / `duplicate` 都是受理级别，不是「正文已填入」。
 4. **只有 `pubkit:deliver`。** 没有 `pubkit:publish` / `pubkit:click` / `pubkit:fill`；网页也读不到扩展内部状态。
@@ -198,7 +266,7 @@ chrome.runtime.sendMessage(EXTENSION_ID, {
 - **写 spool**：按 v2 约定写文件，由宿主转发；回执看 `~/.pubkit/receipts/`。
 - **驱动 Chromium**：在网页上下文里跑上面的 `pubkit:deliver`（CDP / Puppeteer / Playwright 都行），接口不变。
 
-扩展 ID 不必让用户手抄：宿主注册且扩展连上后，本地软件读
+扩展 ID 不必让你手抄：宿主注册且扩展连上后，本地软件读
 `~/.pubkit/extension-id`（明文）或 `~/.pubkit/extension-ids/<browser>.json`（结构化）。
 ID 随加载路径 / profile 变化，用前重读，不要缓存。
 
@@ -253,7 +321,7 @@ PubKit 只收**自包含 HTML**：样式内联、图片已带入，不依赖外�
 
 ### 三条边界
 
-1. **不代发。** 三个平台的发布按钮都由用户点；带「发表 / 群发 / 预览」字样的按钮也一律不碰。
+1. **不代发。** 三个平台的发布按钮都由你点；带「发表 / 群发 / 预览」字样的按钮也一律不碰。
 2. **不查内部状态。** 网页读不到扩展的 storage、台账、回执；只能拿到受理级响应。
 3. **不存平台凭据。** 扩展不保存账号密码，登录态由发布页自己判；公众号只从已打开的 mp 页面取 URL 里的 token。
 
@@ -268,7 +336,7 @@ PubKit 只收**自包含 HTML**：样式内联、图片已带入，不依赖外�
 | `invalid_payload` | 对 v2 字段表：`version` 必须是数字 `2`、`id` 非空、`title` / `html` 必须是字符串。 |
 | `no_token`（公众号） | 同一浏览器里打开一次 `mp.weixin.qq.com`，让地址栏出现 `token=`。 |
 | 发布页开了但内容是空的 | 发布页没登录，或小红书稿件没有图片（表单渐进披露）；登录 / 带图后重投。 |
-| 回执 `acked` 但正文没进去 | `acked` 只表示已受理并开页；等 `injected`，或让用户在发布页上确认。 |
+| 回执 `acked` 但正文没进去 | `acked` 只表示已受理并开页；等 `injected`，或让你在发布页上确认。 |
 
 更完整的错误码与排障见 [`INTEGRATION.md`](INTEGRATION.md) 第六、九节；宿主注册细节见
 [`../agent/README.md`](../agent/README.md)。
@@ -276,3 +344,13 @@ PubKit 只收**自包含 HTML**：样式内联、图片已带入，不依赖外�
 ---
 
 **记住一条就够了：PubKit 负责填好，发布由你点。**
+
+### 1.0.0 PolyForm Noncommercial 许可证
+
+源码公开，个人与非商业用途免费；商业使用需单独授权，见公开仓库的 COMMERCIAL.md。
+
+## 下一步
+
+- 让 Agent 完成安装：读 [AGENT_SETUP.md](AGENT_SETUP.md)。
+- 用 CLI 或脚本投递：读 [PUBKIT_PROTOCOL.md](PUBKIT_PROTOCOL.md)。
+- 从网页或桌面工具接入：读 [INTEGRATION.md](INTEGRATION.md)。
